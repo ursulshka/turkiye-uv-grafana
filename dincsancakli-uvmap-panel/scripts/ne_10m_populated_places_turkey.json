@@ -1,0 +1,583 @@
+[
+ {
+  "NAME": "Kırklareli",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.742999,
+  "LONGITUDE": 27.226,
+  "POP_MAX": 58223
+ },
+ {
+  "NAME": "Bilecik",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.149999,
+  "LONGITUDE": 29.982997,
+  "POP_MAX": 40285
+ },
+ {
+  "NAME": "Sakarya",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.766661,
+  "LONGITUDE": 30.400003,
+  "POP_MAX": 286787
+ },
+ {
+  "NAME": "Kastamonu",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.389002,
+  "LONGITUDE": 33.783004,
+  "POP_MAX": 70402
+ },
+ {
+  "NAME": "Burdur",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.71666,
+  "LONGITUDE": 30.283336,
+  "POP_MAX": 66158
+ },
+ {
+  "NAME": "Kırşehir",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.141999,
+  "LONGITUDE": 34.171003,
+  "POP_MAX": 94336
+ },
+ {
+  "NAME": "Nevşehir",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.624004,
+  "LONGITUDE": 34.723999,
+  "POP_MAX": 75527
+ },
+ {
+  "NAME": "Antakya",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 36.233334,
+  "LONGITUDE": 36.116677,
+  "POP_MAX": 154803
+ },
+ {
+  "NAME": "Giresun",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.913001,
+  "LONGITUDE": 38.390005,
+  "POP_MAX": 98864
+ },
+ {
+  "NAME": "Sinop",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 42.022998,
+  "LONGITUDE": 35.153002,
+  "POP_MAX": 34834
+ },
+ {
+  "NAME": "Tokat",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.305996,
+  "LONGITUDE": 36.563005,
+  "POP_MAX": 129702
+ },
+ {
+  "NAME": "Artvin",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.183001,
+  "LONGITUDE": 41.817997,
+  "POP_MAX": 32272
+ },
+ {
+  "NAME": "Bingöl",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.885004,
+  "LONGITUDE": 40.498003,
+  "POP_MAX": 80568
+ },
+ {
+  "NAME": "Bitlis",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.394,
+  "LONGITUDE": 42.122998,
+  "POP_MAX": 62811
+ },
+ {
+  "NAME": "Çankırı",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.607001,
+  "LONGITUDE": 33.621004,
+  "POP_MAX": 71379
+ },
+ {
+  "NAME": "Niğde",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.976004,
+  "LONGITUDE": 34.694002,
+  "POP_MAX": 91039
+ },
+ {
+  "NAME": "Yozgat",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.817998,
+  "LONGITUDE": 34.814998,
+  "POP_MAX": 87881
+ },
+ {
+  "NAME": "Gümüşhane",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.464,
+  "LONGITUDE": 39.484,
+  "POP_MAX": 32250
+ },
+ {
+  "NAME": "Siirt",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.944,
+  "LONGITUDE": 41.932999,
+  "POP_MAX": 114034
+ },
+ {
+  "NAME": "Tunceli",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.1167,
+  "LONGITUDE": 39.533302,
+  "POP_MAX": 29062
+ },
+ {
+  "NAME": "Aydın",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.849975,
+  "LONGITUDE": 27.850021,
+  "POP_MAX": 198857
+ },
+ {
+  "NAME": "Lüleburgaz",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 41.406657,
+  "LONGITUDE": 27.355219,
+  "POP_MAX": 90899
+ },
+ {
+  "NAME": "Isparta",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.76998,
+  "LONGITUDE": 30.529961,
+  "POP_MAX": 172334
+ },
+ {
+  "NAME": "Kütahya",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.420009,
+  "LONGITUDE": 29.929997,
+  "POP_MAX": 185008
+ },
+ {
+  "NAME": "Muğla",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.216371,
+  "LONGITUDE": 28.363891,
+  "POP_MAX": 48183
+ },
+ {
+  "NAME": "Elâzığ",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.679976,
+  "LONGITUDE": 39.229998,
+  "POP_MAX": 271492
+ },
+ {
+  "NAME": "Kahramanmaraş",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.60999,
+  "LONGITUDE": 36.945021,
+  "POP_MAX": 376045
+ },
+ {
+  "NAME": "Icel",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 36.799988,
+  "LONGITUDE": 34.619995,
+  "POP_MAX": 616990
+ },
+ {
+  "NAME": "Corum",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.519993,
+  "LONGITUDE": 34.950001,
+  "POP_MAX": 183418
+ },
+ {
+  "NAME": "Rize",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.020841,
+  "LONGITUDE": 40.521857,
+  "POP_MAX": 279450
+ },
+ {
+  "NAME": "Tatvan",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 38.506576,
+  "LONGITUDE": 42.281595,
+  "POP_MAX": 73222
+ },
+ {
+  "NAME": "Polatlı",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 39.584159,
+  "LONGITUDE": 32.147226,
+  "POP_MAX": 93262
+ },
+ {
+  "NAME": "Karabük",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 41.200003,
+  "LONGITUDE": 32.600015,
+  "POP_MAX": 128564
+ },
+ {
+  "NAME": "Nusaybin",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 37.074984,
+  "LONGITUDE": 41.218352,
+  "POP_MAX": 152668
+ },
+ {
+  "NAME": "Hakkâri",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.574437,
+  "LONGITUDE": 43.740834,
+  "POP_MAX": 77699
+ },
+ {
+  "NAME": "Söke",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 37.751222,
+  "LONGITUDE": 27.410254,
+  "POP_MAX": 77341
+ },
+ {
+  "NAME": "Balıkesir",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.650382,
+  "LONGITUDE": 27.890018,
+  "POP_MAX": 261516
+ },
+ {
+  "NAME": "Çanakkale",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.145933,
+  "LONGITUDE": 26.406388,
+  "POP_MAX": 87791
+ },
+ {
+  "NAME": "Edirne",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.67044,
+  "LONGITUDE": 26.569996,
+  "POP_MAX": 126470
+ },
+ {
+  "NAME": "Tekirdağ",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.990869,
+  "LONGITUDE": 27.50999,
+  "POP_MAX": 122287
+ },
+ {
+  "NAME": "İzmit",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.776024,
+  "LONGITUDE": 29.930617,
+  "POP_MAX": 466504
+ },
+ {
+  "NAME": "Bolu",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.736259,
+  "LONGITUDE": 31.606122,
+  "POP_MAX": 96629
+ },
+ {
+  "NAME": "Afyon",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.750385,
+  "LONGITUDE": 30.550011,
+  "POP_MAX": 156992
+ },
+ {
+  "NAME": "Denizli",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.770394,
+  "LONGITUDE": 29.080023,
+  "POP_MAX": 372344
+ },
+ {
+  "NAME": "Manisa",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.630393,
+  "LONGITUDE": 27.439968,
+  "POP_MAX": 243971
+ },
+ {
+  "NAME": "Adıyaman",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.770394,
+  "LONGITUDE": 38.279927,
+  "POP_MAX": 223744
+ },
+ {
+  "NAME": "Malatya",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.370434,
+  "LONGITUDE": 38.300029,
+  "POP_MAX": 461574
+ },
+ {
+  "NAME": "Tarsus",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 36.920394,
+  "LONGITUDE": 34.879979,
+  "POP_MAX": 894318
+ },
+ {
+  "NAME": "Samandagi",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 36.117058,
+  "LONGITUDE": 35.9333,
+  "POP_MAX": 93638
+ },
+ {
+  "NAME": "İskenderun",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 36.580414,
+  "LONGITUDE": 36.17003,
+  "POP_MAX": 297943
+ },
+ {
+  "NAME": "Amasya",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.65368,
+  "LONGITUDE": 35.833048,
+  "POP_MAX": 82896
+ },
+ {
+  "NAME": "Ordu",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.000429,
+  "LONGITUDE": 37.869926,
+  "POP_MAX": 155117
+ },
+ {
+  "NAME": "Sivas",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.745415,
+  "LONGITUDE": 37.03499,
+  "POP_MAX": 264022
+ },
+ {
+  "NAME": "Bafra",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 41.568172,
+  "LONGITUDE": 35.906893,
+  "POP_MAX": 97452
+ },
+ {
+  "NAME": "Erzurum",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.920392,
+  "LONGITUDE": 41.290027,
+  "POP_MAX": 420691
+ },
+ {
+  "NAME": "Erzincan",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.75265,
+  "LONGITUDE": 39.492773,
+  "POP_MAX": 129407
+ },
+ {
+  "NAME": "Ağrı",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.719835,
+  "LONGITUDE": 43.051315,
+  "POP_MAX": 87854
+ },
+ {
+  "NAME": "Diyarbakır",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.920436,
+  "LONGITUDE": 40.23004,
+  "POP_MAX": 644763
+ },
+ {
+  "NAME": "Muş",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.749016,
+  "LONGITUDE": 41.49694,
+  "POP_MAX": 82536
+ },
+ {
+  "NAME": "Zonguldak",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.430377,
+  "LONGITUDE": 31.780013,
+  "POP_MAX": 156918
+ },
+ {
+  "NAME": "Ereğli",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 37.506275,
+  "LONGITUDE": 34.051658,
+  "POP_MAX": 92117
+ },
+ {
+  "NAME": "Karaman",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.181541,
+  "LONGITUDE": 33.215016,
+  "POP_MAX": 120399
+ },
+ {
+  "NAME": "Uşak",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.680364,
+  "LONGITUDE": 29.420002,
+  "POP_MAX": 152862
+ },
+ {
+  "NAME": "Kilis",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 36.720406,
+  "LONGITUDE": 37.119998,
+  "POP_MAX": 82301
+ },
+ {
+  "NAME": "Kırıkkale",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 39.85037,
+  "LONGITUDE": 33.529984,
+  "POP_MAX": 211138
+ },
+ {
+  "NAME": "Kars",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.608463,
+  "LONGITUDE": 43.097462,
+  "POP_MAX": 77486
+ },
+ {
+  "NAME": "Mardin",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.311507,
+  "LONGITUDE": 40.742722,
+  "POP_MAX": 71373
+ },
+ {
+  "NAME": "Batman",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.890412,
+  "LONGITUDE": 41.140011,
+  "POP_MAX": 302074
+ },
+ {
+  "NAME": "Van",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.49544,
+  "LONGITUDE": 43.399976,
+  "POP_MAX": 371713
+ },
+ {
+  "NAME": "Adapazarı",
+  "FEATURECLA": "Populated place",
+  "LATITUDE": 40.799976,
+  "LONGITUDE": 30.415032,
+  "POP_MAX": 260109
+ },
+ {
+  "NAME": "Trabzon",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.979991,
+  "LONGITUDE": 39.719994,
+  "POP_MAX": 764714
+ },
+ {
+  "NAME": "Şanlıurfa",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.169991,
+  "LONGITUDE": 38.794986,
+  "POP_MAX": 449549
+ },
+ {
+  "NAME": "Eskişehir",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 39.794999,
+  "LONGITUDE": 30.529961,
+  "POP_MAX": 514869
+ },
+ {
+  "NAME": "Antalya",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 36.891928,
+  "LONGITUDE": 30.69803,
+  "POP_MAX": 783000
+ },
+ {
+  "NAME": "Kayseri",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.73496,
+  "LONGITUDE": 35.49002,
+  "POP_MAX": 592840
+ },
+ {
+  "NAME": "Gaziantep",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.07693,
+  "LONGITUDE": 37.383048,
+  "POP_MAX": 1044000
+ },
+ {
+  "NAME": "İzmir",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 38.438096,
+  "LONGITUDE": 27.149848,
+  "POP_MAX": 2587000
+ },
+ {
+  "NAME": "Bursa",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 40.201933,
+  "LONGITUDE": 29.068052,
+  "POP_MAX": 1492000
+ },
+ {
+  "NAME": "Samsun",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.279998,
+  "LONGITUDE": 36.343663,
+  "POP_MAX": 609339
+ },
+ {
+  "NAME": "Konya",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 37.876958,
+  "LONGITUDE": 32.473064,
+  "POP_MAX": 919000
+ },
+ {
+  "NAME": "Adana",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 36.996935,
+  "LONGITUDE": 35.318058,
+  "POP_MAX": 1293000
+ },
+ {
+  "NAME": "Ankara",
+  "FEATURECLA": "Admin-0 capital",
+  "LATITUDE": 39.929184,
+  "LONGITUDE": 32.862446,
+  "POP_MAX": 3716000
+ },
+ {
+  "NAME": "Istanbul",
+  "FEATURECLA": "Admin-1 capital",
+  "LATITUDE": 41.106942,
+  "LONGITUDE": 29.008056,
+  "POP_MAX": 10061000
+ }
+]

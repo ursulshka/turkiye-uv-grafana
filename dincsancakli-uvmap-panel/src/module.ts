@@ -1,0 +1,30 @@
+import { PanelPlugin } from '@grafana/data';
+import { UvMapOptions } from './types';
+import { UvMapPanel } from './components/UvMapPanel';
+
+export const plugin = new PanelPlugin<UvMapOptions>(UvMapPanel).setPanelOptions((builder) => {
+  return builder
+    .addRadio({
+      path: 'displayMode',
+      name: 'Görünüm',
+      description: 'İller harita üzerinde nasıl renklendirilsin?',
+      defaultValue: 'both',
+      settings: {
+        options: [
+          { value: 'areas', label: 'İl alanları' },
+          { value: 'points', label: 'İl merkezleri' },
+          { value: 'both', label: 'İkisi birden' },
+        ],
+      },
+    })
+    .addBooleanSwitch({
+      path: 'showLabels',
+      name: 'İl adlarını göster',
+      defaultValue: false,
+    })
+    .addBooleanSwitch({
+      path: 'showLegend',
+      name: 'DSÖ renk açıklamasını göster',
+      defaultValue: true,
+    });
+});

@@ -1,0 +1,4 @@
+scripts/*.geojson
+scripts/*.json
+src/data/provinces.ts
+provisioning/mock-uv-data.csv

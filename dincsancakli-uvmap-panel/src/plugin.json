@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "panel",
+  "name": "Türkiye UV Haritası",
+  "id": "dincsancakli-uvmap-panel",
+  "info": {
+    "keywords": ["panel", "uv", "map", "turkey", "harita"],
+    "description": "Türkiye'nin 81 ilinde UV indeksini DSÖ renk skalasıyla gösteren harita paneli",
+    "author": {
+      "name": "İlkim Dinç & Zeliha Ece Sancaklı"
+    },
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [],
+    "screenshots": [
+      {
+        "name": "Türkiye UV Haritası",
+        "path": "img/screenshot.png"
+      }
+    ],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=13.2.0",
+    "plugins": []
+  }
+}
