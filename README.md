@@ -8,7 +8,7 @@ Türkiye'nin 81 ilinde UV indeksini gösteren, Grafana için iki eklentiden olu�
 | Klasör | Eklenti | Geliştiren |
 |---|---|---|
 | [`dincsancakli-uvmap-panel`](dincsancakli-uvmap-panel) | **Panel eklentisi:** UV değerlerini DSÖ renk skalasıyla gösteren Türkiye haritası, zaman kaydırıcısı ve tooltip | İlkim Dinç |
-| `dincsancakli-openmeteo-datasource` *(yakında)* | **Veri kaynağı eklentisi:** Open-Meteo'dan illerin saatlik UV verisini ve tahminini çeker | Zeliha Ece Sancaklı |
+| `dincsancakli-openmeteo-datasource`  | **Veri kaynağı eklentisi:** Open-Meteo'dan illerin saatlik UV verisini ve tahminini çeker | Zeliha Ece Sancaklı |
 
 ![Türkiye UV Haritası](dincsancakli-uvmap-panel/src/img/screenshot.png)
 
