@@ -1,0 +1,74 @@
+{
+  "uid": "turkiye-uv-asistani",
+  "title": "Türkiye UV Haritası (canlı Open-Meteo verisi)",
+  "tags": [
+    "uv",
+    "mis233"
+  ],
+  "timezone": "Europe/Istanbul",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15m",
+  "editable": true,
+  "time": {
+    "from": "now/d",
+    "to": "now/d+1d"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "dincsancakli-uvmap-panel",
+      "title": "Türkiye UV Haritası (DSÖ skalası)",
+      "datasource": {
+        "type": "dincsancakli-openmeteo-datasource",
+        "uid": "turkiye-uv"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 18
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "dincsancakli-openmeteo-datasource",
+            "uid": "turkiye-uv"
+          },
+          "mode": "hourly",
+          "forecastDays": 2,
+          "cities": ""
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Ham veri (hata ayıklama): saatlik UV",
+      "datasource": {
+        "type": "dincsancakli-openmeteo-datasource",
+        "uid": "turkiye-uv"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "dincsancakli-openmeteo-datasource",
+            "uid": "turkiye-uv"
+          },
+          "mode": "hourly",
+          "forecastDays": 2,
+          "cities": ""
+        }
+      ]
+    }
+  ]
+}

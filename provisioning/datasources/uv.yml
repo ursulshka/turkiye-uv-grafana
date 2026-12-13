@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: 'Türkiye UV (Open-Meteo)'
+    uid: turkiye-uv
+    type: 'dincsancakli-openmeteo-datasource'
+    access: proxy
+    isDefault: true
+    orgId: 1
+    editable: true
+    jsonData:
+      cacheMinutes: 15
+      # Optional AI assistant (OpenAI-compatible API). Leave the variables unset for template-only answers.
+      aiBaseUrl: $UV_AI_BASE_URL
+      aiModel: $UV_AI_MODEL
+    secureJsonData:
+      aiApiKey: $UV_AI_API_KEY

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "datasource",
+  "name": "Türkiye UV Source",
+  "id": "dincsancakli-openmeteo-datasource",
+  "metrics": true,
+  "info": {
+    "description": "81 il için Open-Meteo UV index tahminini (saatlik + günlük) Grafana DataFrame olarak sunar. Hava verisi: Open-Meteo.com (CC BY 4.0).",
+    "author": {
+      "name": "Zeliha Ece Sancaklı & İlkim Dinç"
+    },
+    "keywords": [
+      "datasource",
+      "uv",
+      "open-meteo",
+      "turkey"
+    ],
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [],
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=13.2.0",
+    "plugins": []
+  },
+  "routes": [
+    {
+      "path": "openmeteo",
+      "url": "https://api.open-meteo.com"
+    },
+    {
+      "path": "ai",
+      "url": "{{ .JsonData.aiBaseUrl }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.aiApiKey }}"
+        }
+      ]
+    }
+  ]
+}
