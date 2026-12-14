@@ -7,10 +7,12 @@ Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo verisiyle gösteren, Grafa
 
 | Klasör | Eklenti | Geliştiren |
 | --- | --- | --- |
-| [`dincsancakli-uvmap-panel`](dincsancakli-uvmap-panel) | **Panel:** 81 il haritası, DSÖ renkleri, zaman kaydırıcısı, tooltip, uyarı eşiği ve uyarı kartları, otomatik yenileme, AI asistanı arayüzü | İlkim Dinç |
+| [`dincsancakli-uvmap-panel`](dincsancakli-uvmap-panel) | **Panel:** 81 il haritası, DSÖ renkleri, zaman kaydırıcısı, tooltip, gezinilebilir kabartma (3D) harita, rakıma göre nokta nokta UV tahmini, uyarı eşiği ve uyarı kartları, otomatik yenileme, AI asistanı arayüzü | İlkim Dinç |
 | [`dincsancakli-openmeteo-datasource`](dincsancakli-openmeteo-datasource) | **Veri kaynağı:** Open-Meteo'dan saatlik ve günlük UV tahmini, önbellek, hata yönetimi, API anahtarı gizli tutulan AI asistanı | Zeliha Ece Sancaklı |
 
-![Türkiye UV Haritası](dincsancakli-uvmap-panel/src/img/screenshot.png)
+![Türkiye UV Haritası, kabartma (3D) görünüm](dincsancakli-uvmap-panel/src/img/screenshot.png)
+
+_Kabartma (3D) görünüm, canlı Open-Meteo verisi, 14 Aralık 2026 12:00. Renkler il verisinden ve DSÖ rakım kuralından tahmin edilir: yüksek kesimlerde UV daha yüksektir (sarı)._
 
 ## Kurulum (panel + veri kaynağı, canlı Open-Meteo verisi)
 
