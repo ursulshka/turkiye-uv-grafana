@@ -163,7 +163,7 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
       getBackendSrv().fetch<{ choices?: Array<{ message?: { content?: string } }> }>({
         url: `${this.baseUrl}/ai/chat/completions`,
         method: 'POST',
-        data: { model: this.aiModel, messages, temperature: 0, max_tokens: 300 },
+        data: { model: this.aiModel, messages, temperature: 0, max_tokens: 1500 },
         showErrorAlert: false,
       })
     );
