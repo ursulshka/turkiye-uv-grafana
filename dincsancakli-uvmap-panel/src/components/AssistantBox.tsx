@@ -129,7 +129,13 @@ const AnswerCard: React.FC<{ res: AssistantResponse }> = ({ res }) => {
       {res.plan && res.plan.assumptions.length > 0 && (
         <div className={styles.muted}>Varsayım: {res.plan.assumptions.join('; ')}</div>
       )}
-      {res.llmNote && <div className={styles.muted}>{res.llmNote}</div>}
+      {res.flagged.length > 0 && (
+        <div className={styles.flagged} data-testid="uvmap-assistant-flagged">
+          {"🛡️ AI'ın yazdığı şu sayılar veriyle uyuşmadı, bu yüzden veriden üretilen güvenli cevap gösterildi: "}
+          <strong>{res.flagged.join(', ')}</strong>
+        </div>
+      )}
+      {res.llmNote && res.flagged.length === 0 && <div className={styles.muted}>{res.llmNote}</div>}
     </div>
   );
 };
@@ -197,5 +203,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
   `,
   muted: css`
     color: ${theme.colors.text.secondary};
+  `,
+  flagged: css`
+    color: ${theme.colors.warning.text};
   `,
 });

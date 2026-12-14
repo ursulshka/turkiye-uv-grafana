@@ -64,6 +64,20 @@ describe('AssistantBox', () => {
     expect(await screen.findByText(/Asistana ulaşılamadı: bağlantı yok/)).toBeInTheDocument();
   });
 
+  it('AI sayı uydurduysa hangi sayıların yakalandığını gösterir', async () => {
+    const askAssistant = jest.fn().mockResolvedValue({
+      ...okResponse,
+      flagged: ['7,5', '16:00'],
+      llmNote: 'LLM metnindeki bazı sayılar veriyle eşleşmedi; güvenli metin gösterildi.',
+    });
+    mockGet.mockResolvedValue({ askAssistant });
+    render(<AssistantBox datasourceUid="turkiye-uv" />);
+    fireEvent.click(screen.getByText("Yarın 12-15 arası Antalya'da olacağım"));
+    const flagged = await screen.findByTestId('uvmap-assistant-flagged');
+    expect(flagged).toHaveTextContent('7,5, 16:00');
+    expect(screen.getByText('Veriden üretildi')).toBeInTheDocument();
+  });
+
   it('boş soru gönderilemez', () => {
     render(<AssistantBox datasourceUid="turkiye-uv" />);
     expect(screen.getByRole('button', { name: /Sor/ })).toBeDisabled();

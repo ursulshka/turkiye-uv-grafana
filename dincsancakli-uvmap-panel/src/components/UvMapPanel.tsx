@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dateTimeFormat, GrafanaTheme2, PanelProps } from '@grafana/data';
 import { css } from '@emotion/css';
-import { Button, IconButton, useStyles2, useTheme2 } from '@grafana/ui';
+import { Button, IconButton, RadioButtonGroup, useStyles2, useTheme2 } from '@grafana/ui';
 import { COURSE, DEVELOPERS, UvMapOptions } from '../types';
 import { AssistantPlan, DEFAULT_ASSISTANT_UID, planStartTime } from '../assistant';
 import { AssistantBox } from './AssistantBox';
+import { PointInfo, ReliefMap } from './ReliefMap';
+import { CITY_ELEVATION } from '../data/relief';
 import { MAP_HEIGHT, MAP_WIDTH, PROVINCES, Province } from '../data/provinces';
 import {
   citiesOverThreshold,
@@ -27,9 +29,14 @@ const MAX_ALERT_NAMES = 6;
 
 interface Hover {
   province: Province;
+  /** Kabartma görünümünde farenin altındaki noktanın rakımı ve tahmini UV'si */
+  point?: PointInfo;
   x: number;
   y: number;
 }
+
+const PROVINCE_BY_PLATE = new Map(PROVINCES.map((p) => [p.plate, p]));
+const fmtM = (m: number) => `${m.toLocaleString('tr-TR')} m`;
 
 export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, timeZone }) => {
   const theme = useTheme2();
@@ -110,6 +117,17 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
     const box = wrapperRef.current?.getBoundingClientRect();
     setHover({ province: p, x: e.clientX - (box?.left ?? 0), y: e.clientY - (box?.top ?? 0) });
   };
+  const onReliefHover = useCallback((plate: number, e: React.MouseEvent, point?: PointInfo) => {
+    const box = wrapperRef.current?.getBoundingClientRect();
+    const province = PROVINCE_BY_PLATE.get(plate);
+    if (province) {
+      setHover({ province, point, x: e.clientX - (box?.left ?? 0), y: e.clientY - (box?.top ?? 0) });
+    }
+  }, []);
+  const onReliefLeave = useCallback(() => setHover(null), []);
+  // Görünüm: panel ayarındaki değer varsayılandır; haritanın üstündeki 2D | 3D düğmesi bunu anında değiştirir
+  const [viewOverride, setViewOverride] = useState<'flat' | 'relief' | null>(null);
+  const relief = viewOverride !== null ? viewOverride === 'relief' : options.displayMode === 'relief';
 
   const hasData = times.length > 0;
   const noValueFill = theme.colors.background.secondary;
@@ -175,6 +193,17 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
             Veri yok: sorgu UV verisi döndürmedi (beklenen alanlar: time, city/plate, uv_index)
           </span>
         )}
+        <span className={styles.noShrink} data-testid="uvmap-view-toggle">
+          <RadioButtonGroup
+            size="sm"
+            options={[
+              { label: '2D', value: 'flat', description: 'Düz harita' },
+              { label: '3D', value: 'relief', description: 'Kabartma: rakım + UV' },
+            ]}
+            value={relief ? 'relief' : 'flat'}
+            onChange={(v) => setViewOverride(v === 'relief' ? 'relief' : 'flat')}
+          />
+        </span>
       </div>
 
       {/* Uyarı kartı: seçili saatte eşiği aşan iller ve DSÖ'nün genel önerisi */}
@@ -212,99 +241,111 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
         </div>
       )}
 
-      {/* Harita */}
-      <svg
-        className={styles.map}
-        viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-        preserveAspectRatio="xMidYMid meet"
-        onMouseLeave={() => setHover(null)}
-      >
-        <g>
-          {PROVINCES.map((p) => {
-            const uv = uvByPlate.get(p.plate);
-            const fill = showAreas && uv !== undefined ? uvCategory(uv).color : noValueFill;
-            return (
-              <path
-                key={p.plate}
-                d={p.d}
-                fill={fill}
-                fillOpacity={showAreas && uv !== undefined ? 0.75 : 1}
-                stroke={theme.colors.background.primary}
-                strokeWidth={0.8}
-                onMouseMove={onMove(p)}
-                className={styles.province}
-              />
-            );
-          })}
-        </g>
-        {showPoints && (
+      {/* Harita: kabartma (3D) ya da düz */}
+      {relief ? (
+        <ReliefMap
+          theme={theme}
+          uvByPlate={uvByPlate}
+          alertPlates={showAlerts ? alertPlates : new Set<number>()}
+          highlightPlate={highlightPlate}
+          showLabels={options.showLabels}
+          onHover={onReliefHover}
+          onLeave={onReliefLeave}
+        />
+      ) : (
+        <svg
+          className={styles.map}
+          viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+          preserveAspectRatio="xMidYMid meet"
+          onMouseLeave={() => setHover(null)}
+        >
           <g>
             {PROVINCES.map((p) => {
               const uv = uvByPlate.get(p.plate);
+              const fill = showAreas && uv !== undefined ? uvCategory(uv).color : noValueFill;
               return (
-                <circle
+                <path
                   key={p.plate}
-                  cx={p.x}
-                  cy={p.y}
-                  r={pointR}
-                  fill={uv !== undefined ? uvCategory(uv).color : noValueFill}
-                  stroke={theme.colors.text.primary}
-                  strokeOpacity={alertPlates.has(p.plate) ? 1 : 0.6}
-                  strokeWidth={alertPlates.has(p.plate) ? 2 : 0.8}
+                  d={p.d}
+                  fill={fill}
+                  fillOpacity={showAreas && uv !== undefined ? 0.75 : 1}
+                  stroke={theme.colors.background.primary}
+                  strokeWidth={0.8}
                   onMouseMove={onMove(p)}
+                  className={styles.province}
                 />
               );
             })}
           </g>
-        )}
-        {highlightPlate !== null && (
-          <g pointerEvents="none" data-testid="uvmap-highlight">
-            {PROVINCES.filter((p) => p.plate === highlightPlate).map((p) => (
-              <g key={p.plate}>
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={pointR + 5}
-                  fill="none"
-                  stroke={theme.colors.primary.main}
-                  strokeWidth={3}
-                />
-                {!options.showLabels && (
-                  <text
-                    x={p.x}
-                    y={p.y - pointR - 8}
-                    fontSize={fontSize * 1.3}
-                    fontWeight="bold"
-                    textAnchor="middle"
-                    fill={theme.colors.text.primary}
-                    stroke={theme.colors.background.primary}
+          {showPoints && (
+            <g>
+              {PROVINCES.map((p) => {
+                const uv = uvByPlate.get(p.plate);
+                return (
+                  <circle
+                    key={p.plate}
+                    cx={p.x}
+                    cy={p.y}
+                    r={pointR}
+                    fill={uv !== undefined ? uvCategory(uv).color : noValueFill}
+                    stroke={theme.colors.text.primary}
+                    strokeOpacity={alertPlates.has(p.plate) ? 1 : 0.6}
+                    strokeWidth={alertPlates.has(p.plate) ? 2 : 0.8}
+                    onMouseMove={onMove(p)}
+                  />
+                );
+              })}
+            </g>
+          )}
+          {highlightPlate !== null && (
+            <g pointerEvents="none" data-testid="uvmap-highlight">
+              {PROVINCES.filter((p) => p.plate === highlightPlate).map((p) => (
+                <g key={p.plate}>
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={pointR + 5}
+                    fill="none"
+                    stroke={theme.colors.primary.main}
                     strokeWidth={3}
-                    paintOrder="stroke"
-                  >
-                    {p.name}
-                  </text>
-                )}
-              </g>
-            ))}
-          </g>
-        )}
-        {options.showLabels && (
-          <g pointerEvents="none">
-            {PROVINCES.map((p) => (
-              <text
-                key={p.plate}
-                x={p.x}
-                y={p.y - pointR - 2}
-                fontSize={fontSize}
-                textAnchor="middle"
-                fill={theme.colors.text.primary}
-              >
-                {p.name}
-              </text>
-            ))}
-          </g>
-        )}
-      </svg>
+                  />
+                  {!options.showLabels && (
+                    <text
+                      x={p.x}
+                      y={p.y - pointR - 8}
+                      fontSize={fontSize * 1.3}
+                      fontWeight="bold"
+                      textAnchor="middle"
+                      fill={theme.colors.text.primary}
+                      stroke={theme.colors.background.primary}
+                      strokeWidth={3}
+                      paintOrder="stroke"
+                    >
+                      {p.name}
+                    </text>
+                  )}
+                </g>
+              ))}
+            </g>
+          )}
+          {options.showLabels && (
+            <g pointerEvents="none">
+              {PROVINCES.map((p) => (
+                <text
+                  key={p.plate}
+                  x={p.x}
+                  y={p.y - pointR - 2}
+                  fontSize={fontSize}
+                  textAnchor="middle"
+                  fill={theme.colors.text.primary}
+                >
+                  {p.name}
+                </text>
+              ))}
+            </g>
+          )}
+        </svg>
+      )}
 
       {/* Fareyle üzerine gelince açılan bilgi kutusu */}
       {hover && (
@@ -313,17 +354,30 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
           style={{ left: Math.min(hover.x + 12, width - 170), top: Math.max(0, hover.y - 10) }}
           data-testid="uvmap-tooltip"
         >
-          <strong>{hover.province.name}</strong> <span className={styles.muted}>({hover.province.plate})</span>
-          <br />
-          {hoverUv !== undefined ? (
-            <>
-              UV: <strong>{hoverUv.toFixed(1)}</strong>{' '}
-              <span className={styles.chip} style={{ background: uvCategory(hoverUv).color }} />{' '}
-              {uvCategory(hoverUv).label}
-            </>
-          ) : (
-            <span className={styles.muted}>Bu il için veri yok</span>
-          )}
+          <>
+            <strong>{hover.province.name}</strong> <span className={styles.muted}>({hover.province.plate})</span>
+            <br />
+            {hoverUv !== undefined ? (
+              <>
+                UV: <strong>{hoverUv.toFixed(1)}</strong>{' '}
+                <span className={styles.chip} style={{ background: uvCategory(hoverUv).color }} />{' '}
+                {uvCategory(hoverUv).label}
+              </>
+            ) : (
+              <span className={styles.muted}>Bu il için veri yok</span>
+            )}
+            {CITY_ELEVATION[hover.province.plate] !== undefined && (
+              <div className={styles.muted}>İl merkezi rakımı: {fmtM(CITY_ELEVATION[hover.province.plate])}</div>
+            )}
+            {hover.point && (
+              <div className={styles.pointInfo} data-testid="uvmap-point-info">
+                Bu nokta: rakım ~{fmtM(hover.point.elevation)} · tahmini UV <strong>{hover.point.uv.toFixed(1)}</strong>{' '}
+                <span className={styles.chip} style={{ background: uvCategory(hover.point.uv).color }} />{' '}
+                {uvCategory(hover.point.uv).label}
+                <div className={styles.muted}>{"Tahmin: il verisi + DSÖ rakım kuralı (her 1000 m'de ~%10–12)"}</div>
+              </div>
+            )}
+          </>
         </div>
       )}
 
@@ -346,7 +400,11 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
           <span data-testid="uvmap-developers">
             Developed by <strong>{DEVELOPERS}</strong> · {COURSE}
           </span>
-          <span className={styles.muted}>Harita: Natural Earth · UV kategorileri: DSÖ</span>
+          <span className={styles.muted}>
+            Harita: Natural Earth · UV kategorileri: DSÖ
+            {relief &&
+              ' · Arazi: AWS Terrain Tiles (SRTM, EU-DEM vb.) · Göl ve nehir: Natural Earth · Renkler tahminidir'}
+          </span>
         </div>
       </div>
     </div>
@@ -442,6 +500,11 @@ const getStyles = (theme: GrafanaTheme2) => ({
   noShrink: css`
     flex-shrink: 0;
     white-space: nowrap;
+  `,
+  pointInfo: css`
+    margin-top: ${theme.spacing(0.5)};
+    padding-top: ${theme.spacing(0.5)};
+    border-top: 1px solid ${theme.colors.border.weak};
   `,
   muted: css`
     color: ${theme.colors.text.secondary};

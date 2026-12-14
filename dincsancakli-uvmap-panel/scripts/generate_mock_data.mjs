@@ -85,7 +85,7 @@ const dashboard = {
         },
       ],
       options: {
-        displayMode: 'both',
+        displayMode: 'relief',
         showLabels: false,
         showLegend: true,
         showAlerts: true,

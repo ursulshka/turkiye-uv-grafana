@@ -8,12 +8,13 @@ export const plugin = new PanelPlugin<UvMapOptions>(UvMapPanel).setPanelOptions(
       path: 'displayMode',
       name: 'Görünüm',
       description: 'İller harita üzerinde nasıl renklendirilsin?',
-      defaultValue: 'both',
+      defaultValue: 'relief',
       settings: {
         options: [
           { value: 'areas', label: 'İl alanları' },
           { value: 'points', label: 'İl merkezleri' },
           { value: 'both', label: 'İkisi birden' },
+          { value: 'relief', label: 'Kabartma (3D)' },
         ],
       },
     })

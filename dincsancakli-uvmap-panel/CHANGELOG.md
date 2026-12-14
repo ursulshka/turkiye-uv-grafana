@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.1
+
+- Varsayılan görünüm kabartma (3D); düz harita (2D) sağ üstteki düğmeyle seçilebilir
+
+## 1.2.0
+
+- Kabartma (3D) görünüm: gerçek arazi verisiyle (SRTM/EU-DEM) gölgeli kabartma; göller, nehirler, il sınırları, şehir merkezleri
+- UV il il değil nokta nokta: il değerlerinden ağırlıklı ortalama + DSÖ rakım düzeltmesi (her 1000 m'de ~%11)
+- Yakınlaştırma (tekerlek, +/−, çift tık) ve sürükleyerek gezinme; bilgi kutusunda noktanın rakımı ve tahmini UV'si
+- Haritanın üstünde 2D | 3D düğmesi
+- AI kutusu: AI'ın yazdığı ve veriyle uyuşmayan sayılar gösteriliyor (Zeliha Ece Sancaklı'nın önerisi)
+- İl bilgi kutusunda il merkezi rakımı
+
 ## 1.1.0
 
 - Uyarı eşiği ve DSÖ önerili uyarı kartları (varsayılan eşik 3)

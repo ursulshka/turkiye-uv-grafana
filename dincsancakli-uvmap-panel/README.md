@@ -26,6 +26,10 @@ Türkiye'nin 81 ilinde UV indeksini, Dünya Sağlık Örgütü'nün (DSÖ / WHO)
 - **Otomatik yenileme:** Dashboard yenilendiğinde (canlı panoda 15 dakikada bir) harita, elle bir saat seçilmediyse güncel saate geçer. Seçilen saat yenilemeden sonra da korunur; **Şimdi** düğmesi güncel saate döndürür. Üst çubukta verinin son güncellenme saati yazar.
 - **Uyarı kartı:** Seçili saatte UV değeri eşiğin üstünde olan illeri en yüksekten başlayarak listeler ve DSÖ'nün o seviye için genel koruma önerisini gösterir. Eşik panel ayarlarından değiştirilebilir (varsayılan 3, çünkü DSÖ'ye göre UV 3'ten itibaren koruma gerekir; yazın 8 yapılabilir). Eşiği aşan iller haritada kalın çerçeveyle işaretlenir. Bu bir genel bilgilendirmedir, tıbbi tavsiye değildir.
 - **AI asistanı (panel tarafı):** Panelin altındaki kutuya "Yarın 12-15 arası Antalya'da olacağım" gibi bir plan yazılır. Soru, veri kaynağı eklentisinin asistanına gönderilir (cümleyi çözen, veriyi çeken ve AI'ın yazdığı sayıları veriyle doğrulayan kısım veri kaynağındadır). Panel cevabı bir kartta gösterir: kartta plan özeti ("Antalya · yarın · 12:00–15:00"), cevabın AI ile mi yazıldığı yoksa doğrudan veriden mi üretildiği ve varsayımlar yer alır. Cevap gelince harita plandaki saate gider ve il halkayla işaretlenir. API anahtarı panele hiç gelmez. Asistan yalnızca panelin veri kaynağı "Türkiye UV (Open-Meteo)" olduğunda çalışır; örnek (sahte veri) panosunda bunu açıklayan bir mesaj gösterir.
+- **Kabartma (3D) görünüm (varsayılan):** Panel bu görünümle açılır; haritanın sağ üstündeki **2D | 3D** düğmesiyle (ya da panel ayarlarında **Görünüm**) düz haritaya geçilebilir. Düz harita, Open-Meteo'nun il başına verdiği değeri olduğu gibi gösterir; kabartma ise bu değerlerden üretilen tahmini, nokta nokta dağılımı gösterir. Türkiye gerçek arazi verisiyle gölgeli kabartma olarak çizilir; göller, büyük nehirler, il sınırları ve 81 şehir merkezi görünür.
+  - **UV il il değil, nokta nokta tahmin edilir:** Her noktanın UV'si en yakın 6 il merkezinin değerinden uzaklığa göre ağırlıklı ortalamayla bulunur (il sınırlarında keskin geçiş olmaz), sonra o noktanın rakımına göre DSÖ kuralıyla düzeltilir: rakım her 1000 m arttığında UV ~%10–12 artar (hesapta %11). Böylece dağlık yerler vadilerden daha yüksek UV gösterir. Bu bir **tahmindir**: Open-Meteo'nun UV modeli ~40 km çözünürlüklüdür, ince ayrıntı rakım düzeltmesinden gelir.
+  - **Gezinme:** fare tekerleği ya da **+ / −** düğmeleriyle yakınlaştırma (12 kata kadar), sürükleyerek kaydırma, çift tıkla yakınlaştırma, **Tüm Türkiye** düğmesiyle başa dönme. Yakınlaşınca şehir adları çıkar.
+  - **Bilgi kutusu:** il adı, il UV'si, il merkezinin rakımı ve farenin altındaki **noktanın rakımı ile tahmini UV'si**.
 - **Veri yoksa** panel "Veri yok" yazar. Değer uydurmaz, eksik il gri kalır.
 - Geliştirici adları panelde her zaman görünür.
 
@@ -83,6 +87,10 @@ src/
   uv.ts                      DSÖ kategorileri, veri okuma, varsayılan saat seçimi
   uv.test.ts                 Birim testleri
   components/UvMapPanel.tsx  Haritayı çizen React bileşeni
+  components/ReliefMap.tsx   Gezinilebilir kabartma harita (canvas + SVG)
+  reliefField.ts             Nokta nokta UV tahmini (IDW + DSÖ rakım düzeltmesi) ve renklendirme
+  img/relief/                Kabartma gölgesi, göl/nehir ve yükseklik görüntüleri (otomatik üretildi)
+  data/relief.ts             81 il merkezinin rakımı (otomatik üretildi)
   components/AssistantBox.tsx  AI asistanının soru kutusu ve cevap kartı
   assistant.ts               Veri kaynağının asistan sözleşmesi (tipler) ve saat hesapları
   data/provinces.ts          81 ilin harita çizimleri (otomatik üretildi)
@@ -90,6 +98,11 @@ src/
 scripts/
   build_geo.py               Natural Earth verisinden harita dosyalarını üretir
   generate_mock_data.mjs     Örnek UV verisini ve örnek dashboard'u üretir
+  build_relief.py            İl merkezi rakımlarından data/relief.ts dosyasını üretir
+  fetch_terrain_tiles.js     Arazi yükseklik verisini indirir (tarayıcı konsolunda çalışır)
+  make_relief_assets.py      Yükseklik verisinden img/relief/ görüntülerini üretir
+  elevations_open_meteo.json 81 il merkezinin rakımı (Open-Meteo Elevation API)
+  ne_10m_lakes_turkey.geojson, ne_10m_rivers_turkey.geojson  Göl ve nehirler (Natural Earth)
 provisioning/                Grafana açılırken yüklenen örnek dashboard ve TestData veri kaynağı
 tests/panel.spec.ts          Uçtan uca (E2E) testler
 ```
@@ -100,6 +113,10 @@ tests/panel.spec.ts          Uçtan uca (E2E) testler
 - **UV kategorileri ve renkleri:** WHO, _Global Solar UV Index: A Practical Guide_ (2002).
 - **Örnek veri:** Güneşin her ildeki yüksekliğinden yaklaşık formülle (UV ≈ 12.5 · cos(zenit)^2.42) hesaplanmış sahte veri. Gerçek ölçüm değildir.
 - **Gerçek veri (veri kaynağı eklentisi):** [Open-Meteo](https://open-meteo.com/), CC BY 4.0.
+- **Arazi (kabartma görünüm):** AWS Open Data [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen); Türkiye için ağırlıklı olarak NASA SRTM ve EU-DEM (Copernicus programı, Avrupa Birliği). Yaklaşık 1 km çözünürlüğe indirgenip gölgelendirilmiştir.
+- **Göl ve nehirler:** [Natural Earth](https://www.naturalearthdata.com/) (kamu malı).
+- **İl merkezi rakımları:** Open-Meteo Elevation API, Copernicus DEM GLO-90 (© DLR e.V. 2010-2014 ve © Airbus Defence and Space GmbH 2014-2018, Avrupa Birliği ve ESA'nın COPERNICUS programı kapsamında).
+- **Rakım etkisi:** WHO, UV radyasyonu: rakım her 1000 m arttığında UV ~%10–12 artar.
 
 ## Bonus olarak değerlendirilmesini istediğimiz özellikler
 
@@ -107,5 +124,6 @@ _(Ödev, bonusların dokümantasyonda belirtilmesini istiyor. Proje ilerledikçe
 
 - Panel işlemleri: DSÖ renklendirmesi, zaman kaydırıcısı ve oynatma, tooltip, ayarlanabilir eşikli uyarı kartları ve DSÖ önerileri, otomatik yenileme, 6 panel ayarı
 - AI asistanı arayüzü: soru kutusu, örnek sorular, cevap kartı, haritada plandaki il ve saate gitme
+- Kabartma (3D) görünüm: gerçek arazi verisiyle gölgeli kabartma, il il değil nokta nokta tahmini UV (DSÖ rakım kuralı), yakınlaştırma ve gezinme, noktanın rakımını ve UV'sini gösteren bilgi kutusu
 - Testler: Jest birim testleri ve Playwright E2E testleri
 - Veri kaynağı eklentisi, AI asistanı, GitHub, YouTube: _eklenecek_

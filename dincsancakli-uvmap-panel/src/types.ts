@@ -1,5 +1,5 @@
 /** Panel ayarları (Grafana'da panelin sağındaki "Options" bölümünde görünür). */
-export type DisplayMode = 'areas' | 'points' | 'both';
+export type DisplayMode = 'areas' | 'points' | 'both' | 'relief';
 
 export interface UvMapOptions {
   /** İller alan olarak mı, nokta olarak mı, ikisi birden mi boyansın */
