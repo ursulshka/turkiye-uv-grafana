@@ -8,6 +8,12 @@ export interface UvMapOptions {
   showLabels: boolean;
   /** DSÖ renk açıklaması (lejant) görünsün mü */
   showLegend: boolean;
+  /** Uyarı kartları görünsün mü */
+  showAlerts: boolean;
+  /** Bu UV değeri ve üstündeki iller için uyarı gösterilir (varsayılan 3: DSÖ'ye göre UV 3'ten itibaren koruma gerekir) */
+  alertThreshold: number;
+  /** "Şu saatlerde dışarı çıkacağım" AI asistanı kutusu görünsün mü */
+  showAssistant: boolean;
 }
 
 /** Ödev şartı: iki öğrencinin adı panelde her zaman görünür. */

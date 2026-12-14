@@ -3,36 +3,48 @@
 **Developed by İlkim Dinç & Zeliha Ece Sancaklı**
 MIS 233.01 Advanced Web Development · Boğaziçi Üniversitesi · Fall 2026
 
-Türkiye'nin 81 ilinde UV indeksini gösteren, Grafana için iki eklentiden oluşan bir proje:
+Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo verisiyle gösteren, Grafana için iki eklentiden oluşan bir proje:
 
 | Klasör | Eklenti | Geliştiren |
-|---|---|---|
-| [`dincsancakli-uvmap-panel`](dincsancakli-uvmap-panel) | **Panel eklentisi:** UV değerlerini DSÖ renk skalasıyla gösteren Türkiye haritası, zaman kaydırıcısı ve tooltip | İlkim Dinç |
-| `dincsancakli-openmeteo-datasource`  | **Veri kaynağı eklentisi:** Open-Meteo'dan illerin saatlik UV verisini ve tahminini çeker | Zeliha Ece Sancaklı |
+| --- | --- | --- |
+| [`dincsancakli-uvmap-panel`](dincsancakli-uvmap-panel) | **Panel:** 81 il haritası, DSÖ renkleri, zaman kaydırıcısı, tooltip, uyarı eşiği ve uyarı kartları, otomatik yenileme, AI asistanı arayüzü | İlkim Dinç |
+| [`dincsancakli-openmeteo-datasource`](dincsancakli-openmeteo-datasource) | **Veri kaynağı:** Open-Meteo'dan saatlik ve günlük UV tahmini, önbellek, hata yönetimi, API anahtarı gizli tutulan AI asistanı | Zeliha Ece Sancaklı |
 
 ![Türkiye UV Haritası](dincsancakli-uvmap-panel/src/img/screenshot.png)
 
-## Hızlı başlangıç
+## Kurulum (panel + veri kaynağı, canlı Open-Meteo verisi)
 
-Gerekenler: Node.js 24+ ve Docker Desktop.
+Gerekenler: Node.js 24+ ve Docker Desktop. Repo kökünde:
 
 ```bash
-cd dincsancakli-uvmap-panel
-npm install
-npm run dev               # bu pencere açık kalsın
-docker compose up -d      # yeni bir terminalde
+# 1) Panel
+cd dincsancakli-uvmap-panel && npm install && npm run build && cd ..
+
+# 2) Veri kaynağı
+cd dincsancakli-openmeteo-datasource && npm install && npm run build && cd ..
+
+# 3) (İsteğe bağlı) yapay zekâ anahtarı: .env.example dosyasını .env olarak kopyala ve doldur.
+#    .env dosyası git'e GİTMEZ. Boş bırakılırsa asistan, veriden üretilen şablon cevabı verir.
+cp .env.example .env
+
+# 4) Grafana'yı iki eklentiyle başlat
+docker compose up -d
 ```
 
-Ardından tarayıcıda http://localhost:3000 adresini aç ve **Dashboards → Türkiye UV Haritası**'na git.
+Sonra http://localhost:3000 adresini aç. Giriş gerekmez. Ana sayfa **Türkiye UV Haritası (canlı Open-Meteo verisi)** panosudur ve 15 dakikada bir yenilenir.
 
-Ayrıntılar, veri formatı ve lisanslar için her eklentinin kendi README dosyasına bak.
+Kodda değişiklik yaptıktan sonra ilgili klasörde `npm run build` çalıştırıp tarayıcıyı yenilemek yeterlidir. Geliştirirken `npm run build` yerine `npm run dev` de kullanılabilir. Grafana'yı kapatmak için repo kökünde `docker compose down` yaz.
+
+Panelin kendi örnek (sahte veri) panosu ve veri formatı için [`dincsancakli-uvmap-panel/README.md`](dincsancakli-uvmap-panel/README.md), veri kaynağının ayrıntıları için [`dincsancakli-openmeteo-datasource/README.md`](dincsancakli-openmeteo-datasource/README.md) dosyasına bak.
 
 ## Yol haritası
 
 - [x] Panel: 81 il haritası, DSÖ renkleri, zaman kaydırıcısı, tooltip, panel ayarları, testler
-- [ ] Veri kaynağı: Open-Meteo, il listesi, tahmin verisi, saat dilimi, hata yönetimi
-- [ ] Panel: ayarlanabilir uyarı eşiği ve uyarı kartları
-- [ ] AI asistanı: "Şu saatlerde dışarı çıkacağım" sorusuna Grafana verisine dayalı, DSÖ kategorili cevap (tıbbi tavsiye değildir)
+- [x] Veri kaynağı: Open-Meteo, il listesi, tahmin verisi, saat dilimi, önbellek, hata yönetimi, testler
+- [x] Panel: ayarlanabilir uyarı eşiği ve DSÖ önerili uyarı kartları
+- [x] Panel: otomatik yenilemede güncel saate geçme ve son güncellenme saati
+- [x] AI asistanı (veri kaynağı tarafı): plan cümlesini anlama, veriden doğrulanmış cevap, gizli API anahtarı
+- [x] AI asistanı (panel tarafı): soru kutusu, cevap kartı, haritada plandaki il ve saate gitme
 - [ ] Demo videosu (YouTube)
 
 ## Veri kaynakları
@@ -40,3 +52,5 @@ Ayrıntılar, veri formatı ve lisanslar için her eklentinin kendi README dosya
 - UV verisi: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Harita: [Natural Earth](https://www.naturalearthdata.com/) (kamu malı)
 - UV kategorileri: WHO, *Global Solar UV Index: A Practical Guide* (2002)
+
+Uygulamadaki UV bilgileri genel bilgilendirme amaçlıdır, tıbbi tavsiye değildir.

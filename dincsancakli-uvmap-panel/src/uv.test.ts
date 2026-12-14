@@ -1,5 +1,13 @@
 import { FieldType, toDataFrame } from '@grafana/data';
-import { defaultTimeIndex, framesToRecords, normalizeName, uniqueTimes, uvCategory } from './uv';
+import {
+  citiesOverThreshold,
+  defaultTimeIndex,
+  framesToRecords,
+  normalizeName,
+  uniqueTimes,
+  uvCategory,
+  whoAdvice,
+} from './uv';
 import { PROVINCES } from './data/provinces';
 
 describe('uvCategory (DSÖ kategorileri)', () => {
@@ -54,6 +62,19 @@ describe('framesToRecords', () => {
     expect(recs.map((r) => r.city)).toEqual(['Ankara', 'Ankara']);
   });
 
+  it('UV alanı olmayan çerçeveyi atlar (veri kaynağının günlük çerçevesi)', () => {
+    const daily = toDataFrame({
+      name: 'uv_daily',
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1] },
+        { name: 'city', type: FieldType.string, values: ['İzmir'] },
+        { name: 'plate', type: FieldType.number, values: [35] },
+        { name: 'uv_max', type: FieldType.number, values: [9.4] },
+      ],
+    });
+    expect(framesToRecords([daily])).toEqual([]);
+  });
+
   it('eksik veya bozuk satırları atlar', () => {
     const frame = toDataFrame({
       fields: [
@@ -84,5 +105,35 @@ describe('harita verisi', () => {
   it('81 il var ve plakalar 1-81', () => {
     expect(PROVINCES).toHaveLength(81);
     expect(PROVINCES.map((p) => p.plate)).toEqual(Array.from({ length: 81 }, (_, i) => i + 1));
+  });
+});
+
+describe('citiesOverThreshold (uyarı kartı)', () => {
+  const names = new Map([
+    [7, 'Antalya'],
+    [34, 'İstanbul'],
+    [33, 'Mersin'],
+  ]);
+  const uv = new Map([
+    [7, 11.4],
+    [34, 7.4],
+    [33, 7.6],
+  ]);
+  it('eşiği aşan illeri en yüksekten başlayarak sıralar', () => {
+    expect(citiesOverThreshold(uv, names, 8).map((a) => a.name)).toEqual(['Antalya', 'Mersin']);
+  });
+  it('yuvarlanmış değeri kullanır (7.4 -> 7, eşik 8 değil)', () => {
+    expect(citiesOverThreshold(uv, names, 8).some((a) => a.name === 'İstanbul')).toBe(false);
+  });
+  it('eşiği aşan il yoksa boş liste döner', () => {
+    expect(citiesOverThreshold(uv, names, 12)).toEqual([]);
+  });
+});
+
+describe('whoAdvice (DSÖ genel önerisi)', () => {
+  it('seviyeye göre doğru koruma grubunu verir', () => {
+    expect(whoAdvice(1)).toMatch(/^Koruma gerekmez/);
+    expect(whoAdvice(5)).toMatch(/^Koruma gerekir/);
+    expect(whoAdvice(9)).toMatch(/^Ekstra koruma/);
   });
 });

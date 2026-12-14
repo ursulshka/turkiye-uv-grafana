@@ -1,15 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { dateTimeFormat, GrafanaTheme2, PanelProps } from '@grafana/data';
 import { css } from '@emotion/css';
-import { IconButton, useStyles2, useTheme2 } from '@grafana/ui';
+import { Button, IconButton, useStyles2, useTheme2 } from '@grafana/ui';
 import { COURSE, DEVELOPERS, UvMapOptions } from '../types';
+import { AssistantPlan, DEFAULT_ASSISTANT_UID, planStartTime } from '../assistant';
+import { AssistantBox } from './AssistantBox';
 import { MAP_HEIGHT, MAP_WIDTH, PROVINCES, Province } from '../data/provinces';
-import { defaultTimeIndex, framesToRecords, normalizeName, uniqueTimes, uvCategory, UV_CATEGORIES } from '../uv';
+import {
+  citiesOverThreshold,
+  defaultTimeIndex,
+  framesToRecords,
+  normalizeName,
+  uniqueTimes,
+  uvCategory,
+  UV_CATEGORIES,
+  whoAdvice,
+} from '../uv';
 
 interface Props extends PanelProps<UvMapOptions> {}
 
 // İl adından plakaya hızlı arama tablosu ("istanbul" -> 34)
 const PLATE_BY_NAME = new Map(PROVINCES.map((p) => [normalizeName(p.name), p.plate]));
+const NAME_BY_PLATE = new Map(PROVINCES.map((p) => [p.plate, p.name]));
+// Uyarı kartında en fazla kaç il adı yazılsın (gerisi "+N il daha")
+const MAX_ALERT_NAMES = 6;
 
 interface Hover {
   province: Province;
@@ -31,7 +45,12 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
   const [pickedTime, setPickedTime] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [openedAt] = useState(() => Date.now()); // panelin açıldığı an
-  const fallbackIndex = useMemo(() => defaultTimeIndex(times, records, openedAt), [times, records, openedAt]);
+  // Dashboard her yenilendiğinde (ör. 15 dakikada bir) sorgunun çalıştığı an "şimdi" kabul edilir.
+  // Böylece kullanıcı elle saat seçmediyse harita kendiliğinden güncel saate kayar.
+  const queriedAt = data.request?.startTime ?? openedAt;
+  const updatedAt = data.request?.endTime ?? data.request?.startTime;
+  const fallbackIndex = useMemo(() => defaultTimeIndex(times, records, queriedAt), [times, records, queriedAt]);
+  const nowInRange = times.length > 0 && queriedAt >= times[0] && queriedAt <= times[times.length - 1];
   const pickedIndex = pickedTime === null ? -1 : times.indexOf(pickedTime);
   const timeIndex = pickedIndex >= 0 ? pickedIndex : fallbackIndex;
 
@@ -65,6 +84,24 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
     }
     return m;
   }, [records, currentTime]);
+
+  // 4) Uyarı eşiğini aşan iller (en yüksek UV'den başlayarak)
+  const threshold = options.alertThreshold ?? 3;
+  const alerts = useMemo(() => citiesOverThreshold(uvByPlate, NAME_BY_PLATE, threshold), [uvByPlate, threshold]);
+  const alertPlates = useMemo(() => new Set(alerts.map((a) => a.plate)), [alerts]);
+  const showAlerts = options.showAlerts ?? true;
+
+  // 5) AI asistanı: cevaptaki il haritada işaretlenir, harita plandaki saate gider
+  const assistantUid = data.request?.targets?.[0]?.datasource?.uid ?? DEFAULT_ASSISTANT_UID;
+  const [highlightPlate, setHighlightPlate] = useState<number | null>(null);
+  const onPlan = (plan: AssistantPlan) => {
+    setHighlightPlate(plan.plate);
+    const target = planStartTime(plan, Date.now());
+    if (times.includes(target)) {
+      setPlaying(false);
+      setPickedTime(target);
+    }
+  };
 
   const [hover, setHover] = useState<Hover | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -112,6 +149,26 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
               }}
               aria-label="Zaman kaydırıcısı"
             />
+            {nowInRange && timeIndex !== fallbackIndex && (
+              <Button
+                size="sm"
+                variant="secondary"
+                fill="text"
+                className={styles.noShrink}
+                onClick={() => {
+                  setPlaying(false);
+                  setPickedTime(null);
+                }}
+                tooltip="Güncel saate dön"
+              >
+                Şimdi
+              </Button>
+            )}
+            {updatedAt !== undefined && (
+              <span className={`${styles.muted} ${styles.noShrink}`} data-testid="uvmap-updated">
+                Güncellendi {dateTimeFormat(updatedAt, { format: 'HH:mm', timeZone })}
+              </span>
+            )}
           </>
         ) : (
           <span className={styles.noData} data-testid="uvmap-nodata">
@@ -119,6 +176,41 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
           </span>
         )}
       </div>
+
+      {/* Uyarı kartı: seçili saatte eşiği aşan iller ve DSÖ'nün genel önerisi */}
+      {hasData && showAlerts && (
+        <div
+          className={styles.alertCard}
+          style={{ borderLeftColor: alerts.length ? uvCategory(alerts[0].uv).color : theme.colors.success.main }}
+          data-testid="uvmap-alert"
+        >
+          {alerts.length > 0 ? (
+            <>
+              <div>
+                ⚠️{' '}
+                <strong>
+                  {alerts.length} ilde UV {threshold} ve üstü
+                </strong>
+                {': '}
+                {alerts.slice(0, MAX_ALERT_NAMES).map((a, i) => (
+                  <span key={a.plate}>
+                    {i > 0 && ' · '}
+                    {a.name} <strong>{a.uv.toFixed(1)}</strong>
+                  </span>
+                ))}
+                {alerts.length > MAX_ALERT_NAMES && (
+                  <span className={styles.muted}> · +{alerts.length - MAX_ALERT_NAMES} il daha</span>
+                )}
+              </div>
+              <div className={styles.muted}>
+                DSÖ önerisi: {whoAdvice(alerts[0].uv)} <em>Genel bilgilendirmedir, tıbbi tavsiye değildir.</em>
+              </div>
+            </>
+          ) : (
+            <div>✓ Bu saatte UV değeri {threshold} ve üstü olan il yok.</div>
+          )}
+        </div>
+      )}
 
       {/* Harita */}
       <svg
@@ -157,12 +249,43 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
                   r={pointR}
                   fill={uv !== undefined ? uvCategory(uv).color : noValueFill}
                   stroke={theme.colors.text.primary}
-                  strokeOpacity={0.6}
-                  strokeWidth={0.8}
+                  strokeOpacity={alertPlates.has(p.plate) ? 1 : 0.6}
+                  strokeWidth={alertPlates.has(p.plate) ? 2 : 0.8}
                   onMouseMove={onMove(p)}
                 />
               );
             })}
+          </g>
+        )}
+        {highlightPlate !== null && (
+          <g pointerEvents="none" data-testid="uvmap-highlight">
+            {PROVINCES.filter((p) => p.plate === highlightPlate).map((p) => (
+              <g key={p.plate}>
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={pointR + 5}
+                  fill="none"
+                  stroke={theme.colors.primary.main}
+                  strokeWidth={3}
+                />
+                {!options.showLabels && (
+                  <text
+                    x={p.x}
+                    y={p.y - pointR - 8}
+                    fontSize={fontSize * 1.3}
+                    fontWeight="bold"
+                    textAnchor="middle"
+                    fill={theme.colors.text.primary}
+                    stroke={theme.colors.background.primary}
+                    strokeWidth={3}
+                    paintOrder="stroke"
+                  >
+                    {p.name}
+                  </text>
+                )}
+              </g>
+            ))}
           </g>
         )}
         {options.showLabels && (
@@ -203,6 +326,9 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
           )}
         </div>
       )}
+
+      {/* AI asistanı: "Şu saatlerde dışarı çıkacağım" */}
+      {(options.showAssistant ?? true) && <AssistantBox datasourceUid={assistantUid} onPlan={onPlan} />}
 
       {/* Alt kısım: DSÖ renk açıklaması ve geliştirici adları */}
       <div className={styles.footer}>
@@ -254,6 +380,14 @@ const getStyles = (theme: GrafanaTheme2) => ({
   noData: css`
     color: ${theme.colors.text.secondary};
   `,
+  alertCard: css`
+    margin: ${theme.spacing(0.5, 0)};
+    padding: ${theme.spacing(0.5, 1)};
+    border-left: 4px solid;
+    border-radius: ${theme.shape.radius.default};
+    background: ${theme.colors.background.secondary};
+    line-height: 1.5;
+  `,
   map: css`
     flex: 1;
     min-height: 0;
@@ -304,6 +438,10 @@ const getStyles = (theme: GrafanaTheme2) => ({
     flex-wrap: wrap;
     justify-content: space-between;
     gap: ${theme.spacing(1)};
+  `,
+  noShrink: css`
+    flex-shrink: 0;
+    white-space: nowrap;
   `,
   muted: css`
     color: ${theme.colors.text.secondary};

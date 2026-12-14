@@ -22,7 +22,10 @@ Türkiye'nin 81 ilinde UV indeksini, Dünya Sağlık Örgütü'nün (DSÖ / WHO)
 
 - **Zaman kaydırıcısı ve oynat düğmesi:** Gün içinde saatler ilerledikçe renklerin değişimi izlenebilir.
 - **Tooltip:** Bir ilin üzerine gelince il adı, plaka, UV değeri ve kategori görünür.
-- **Panel ayarları:** görünüm (il alanları / il merkezleri / ikisi), il adlarını göster, renk açıklamasını göster
+- **Panel ayarları:** görünüm (il alanları / il merkezleri / ikisi), il adlarını göster, renk açıklamasını göster, uyarı kartlarını göster, uyarı eşiği
+- **Otomatik yenileme:** Dashboard yenilendiğinde (canlı panoda 15 dakikada bir) harita, elle bir saat seçilmediyse güncel saate geçer. Seçilen saat yenilemeden sonra da korunur; **Şimdi** düğmesi güncel saate döndürür. Üst çubukta verinin son güncellenme saati yazar.
+- **Uyarı kartı:** Seçili saatte UV değeri eşiğin üstünde olan illeri en yüksekten başlayarak listeler ve DSÖ'nün o seviye için genel koruma önerisini gösterir. Eşik panel ayarlarından değiştirilebilir (varsayılan 3, çünkü DSÖ'ye göre UV 3'ten itibaren koruma gerekir; yazın 8 yapılabilir). Eşiği aşan iller haritada kalın çerçeveyle işaretlenir. Bu bir genel bilgilendirmedir, tıbbi tavsiye değildir.
+- **AI asistanı (panel tarafı):** Panelin altındaki kutuya "Yarın 12-15 arası Antalya'da olacağım" gibi bir plan yazılır. Soru, veri kaynağı eklentisinin asistanına gönderilir (cümleyi çözen, veriyi çeken ve AI'ın yazdığı sayıları veriyle doğrulayan kısım veri kaynağındadır). Panel cevabı bir kartta gösterir: kartta plan özeti ("Antalya · yarın · 12:00–15:00"), cevabın AI ile mi yazıldığı yoksa doğrudan veriden mi üretildiği ve varsayımlar yer alır. Cevap gelince harita plandaki saate gider ve il halkayla işaretlenir. API anahtarı panele hiç gelmez. Asistan yalnızca panelin veri kaynağı "Türkiye UV (Open-Meteo)" olduğunda çalışır; örnek (sahte veri) panosunda bunu açıklayan bir mesaj gösterir.
 - **Veri yoksa** panel "Veri yok" yazar. Değer uydurmaz, eksik il gri kalır.
 - Geliştirici adları panelde her zaman görünür.
 
@@ -67,6 +70,8 @@ Panel, her satırda bir ilin bir andaki UV değerini bekler:
 | `lat`, `lon` | sayı  | `38.4381`, `27.1498`        | il merkezinin koordinatı                                 |
 | `uv_index`   | sayı  | `9.1`                       | UV indeksi                                               |
 
+`uv_index` (ya da `uv` / `value`) adlı bir alanı olmayan çerçeveler atlanır. Örneğin veri kaynağının günlük çerçevesi (`uv_daily`: `uv_max`) haritada kullanılmaz.
+
 Panel, il başına ayrı zaman serilerini de okur: `time` ve `uv_index` alanları olur, il adı ise serinin `city` etiketinde (label) ya da çerçeve adında yazar. 81 ilin listesi `src/data/cities.json` dosyasında.
 
 ## Proje yapısı
@@ -78,6 +83,8 @@ src/
   uv.ts                      DSÖ kategorileri, veri okuma, varsayılan saat seçimi
   uv.test.ts                 Birim testleri
   components/UvMapPanel.tsx  Haritayı çizen React bileşeni
+  components/AssistantBox.tsx  AI asistanının soru kutusu ve cevap kartı
+  assistant.ts               Veri kaynağının asistan sözleşmesi (tipler) ve saat hesapları
   data/provinces.ts          81 ilin harita çizimleri (otomatik üretildi)
   data/cities.json           81 ilin plaka, ad ve koordinatları
 scripts/
@@ -98,6 +105,7 @@ tests/panel.spec.ts          Uçtan uca (E2E) testler
 
 _(Ödev, bonusların dokümantasyonda belirtilmesini istiyor. Proje ilerledikçe güncellenecek.)_
 
-- Panel işlemleri: DSÖ renklendirmesi, zaman kaydırıcısı ve oynatma, tooltip, 3 panel ayarı
+- Panel işlemleri: DSÖ renklendirmesi, zaman kaydırıcısı ve oynatma, tooltip, ayarlanabilir eşikli uyarı kartları ve DSÖ önerileri, otomatik yenileme, 6 panel ayarı
+- AI asistanı arayüzü: soru kutusu, örnek sorular, cevap kartı, haritada plandaki il ve saate gitme
 - Testler: Jest birim testleri ve Playwright E2E testleri
 - Veri kaynağı eklentisi, AI asistanı, GitHub, YouTube: _eklenecek_

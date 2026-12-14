@@ -16,3 +16,9 @@ test('örnek veriyle harita, saat ve lejant görünür', async ({ gotoPanelEditP
   await expect(page.getByTestId('uvmap-time')).toBeVisible();
   await expect(page.getByTestId('uvmap-legend')).toContainText('Çok Yüksek');
 });
+
+test('uyarı kartı görünür', async ({ gotoPanelEditPage, readProvisionedDashboard, page }) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  await gotoPanelEditPage({ dashboard, id: '1' });
+  await expect(page.getByTestId('uvmap-alert')).toBeVisible();
+});

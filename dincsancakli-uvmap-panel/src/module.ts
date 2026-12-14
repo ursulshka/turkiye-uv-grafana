@@ -26,5 +26,28 @@ export const plugin = new PanelPlugin<UvMapOptions>(UvMapPanel).setPanelOptions(
       path: 'showLegend',
       name: 'DSÖ renk açıklamasını göster',
       defaultValue: true,
+    })
+    .addBooleanSwitch({
+      path: 'showAlerts',
+      name: 'Uyarı kartlarını göster',
+      category: ['Uyarılar'],
+      defaultValue: true,
+    })
+    .addSliderInput({
+      path: 'alertThreshold',
+      name: 'Uyarı eşiği (UV)',
+      description: 'Seçili saatte UV değeri bu sayı ve üstünde olan iller uyarı kartında listelenir.',
+      category: ['Uyarılar'],
+      defaultValue: 3,
+      settings: { min: 1, max: 14, step: 1 },
+      showIf: (o) => o.showAlerts,
+    })
+    .addBooleanSwitch({
+      path: 'showAssistant',
+      name: 'AI asistanını göster',
+      description:
+        'Panelin veri kaynağı "Türkiye UV (Open-Meteo)" olmalı. Cevaplar genel bilgilendirmedir, tıbbi tavsiye değildir.',
+      category: ['AI asistanı'],
+      defaultValue: true,
     });
 });

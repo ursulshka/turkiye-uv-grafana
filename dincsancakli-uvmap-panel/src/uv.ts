@@ -38,6 +38,48 @@ export function uvCategory(uv: number): UvCategory {
   return UV_CATEGORIES[4];
 }
 
+/**
+ * DSÖ'nün UV seviyesine göre GENEL koruma önerileri (kişisel tavsiye değildir).
+ * Kaynak: WHO, "Global Solar UV Index: A Practical Guide" (2002), koruma şeması:
+ *   0–2  -> koruma gerekmez
+ *   3–7  -> koruma gerekir
+ *   8+   -> ekstra koruma gerekir
+ */
+export function whoAdvice(uv: number): string {
+  const v = Math.round(uv);
+  if (v <= 2) {
+    return 'Koruma gerekmez; dışarıda güvenle vakit geçirilebilir.';
+  }
+  if (v <= 7) {
+    return 'Koruma gerekir: öğle saatlerinde gölge arayın; gömlek, şapka ve güneş kremi kullanın.';
+  }
+  return 'Ekstra koruma gerekir: öğle saatlerinde dışarıda kalmaktan kaçının, mutlaka gölge arayın; gömlek, şapka ve güneş kremi şart.';
+}
+
+export interface AlertCity {
+  plate: number;
+  name: string;
+  uv: number;
+}
+
+/**
+ * Seçili saatte UV değeri eşiğin üstünde olan illeri, en yüksekten başlayarak döndürür.
+ * DSÖ değerleri tam sayıya yuvarlayarak sınıfladığı için karşılaştırma da yuvarlanmış değerle yapılır.
+ */
+export function citiesOverThreshold(
+  uvByPlate: Map<number, number>,
+  names: Map<number, string>,
+  threshold: number
+): AlertCity[] {
+  const out: AlertCity[] = [];
+  uvByPlate.forEach((uv, plate) => {
+    if (Math.round(uv) >= threshold) {
+      out.push({ plate, uv, name: names.get(plate) ?? String(plate) });
+    }
+  });
+  return out.sort((a, b) => b.uv - a.uv || a.plate - b.plate);
+}
+
 /** Ortak veri formatındaki tek bir satır: bir ilin bir andaki UV değeri. */
 export interface UvRecord {
   time: number; // epoch milisaniye
@@ -96,13 +138,15 @@ function toMillis(v: unknown): number {
  *  1) Uzun tablo: her satırda time, city/plate ve uv_index sütunları.
  *  2) İl başına ayrı zaman serisi: çerçevede time ve uv_index alanları var,
  *     il adı çerçevenin adında ya da uv alanının "city" etiketinde (label) yazıyor.
+ *
+ * UV alanı adıyla bulunamayan çerçeveler atlanır. Örneğin veri kaynağının günlük
+ * çerçevesinde (uv_daily: time | city | plate | uv_max) "plate" sayısı UV sanılmasın diye.
  */
 export function framesToRecords(frames: DataFrame[]): UvRecord[] {
   const out: UvRecord[] = [];
   for (const frame of frames) {
     const timeField = findField(frame, TIME_NAMES) ?? frame.fields.find((f) => f.type === FieldType.time);
-    const uvField =
-      findField(frame, UV_NAMES) ?? frame.fields.find((f) => f.type === FieldType.number && f !== timeField);
+    const uvField = findField(frame, UV_NAMES);
     if (!timeField || !uvField) {
       continue;
     }

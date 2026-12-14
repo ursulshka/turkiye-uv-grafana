@@ -34,7 +34,10 @@
       "options": {
         "displayMode": "both",
         "showLabels": false,
-        "showLegend": true
+        "showLegend": true,
+        "showAlerts": true,
+        "alertThreshold": 8,
+        "showAssistant": true
       }
     }
   ],
