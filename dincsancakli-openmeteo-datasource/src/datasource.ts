@@ -23,11 +23,10 @@ import {
 } from './openmeteo';
 import { buildFrames, mergeFrames, normalizeLocations } from './transform';
 import { AssistantApi, AssistantResponse } from './shared/assistant';
-import { MEDICAL_DISCLAIMER } from './shared/uv';
 import { UvVariableSupport } from './variables';
 import { parsePlan } from './assistant/parsePlan';
 import { buildFacts, hourPoints } from './assistant/facts';
-import { parseFailureText, buildMessages, cleanLlmText, templateAnswer, verifyAnswer } from './assistant/answer';
+import { parseFailureText, buildMessages, finalLlmAnswer, templateAnswer, verifyAnswer } from './assistant/answer';
 
 interface CacheEntry {
   at: number;
@@ -188,7 +187,7 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
           status: 'ok',
           plan,
           llmRaw: raw,
-          answer: `${cleanLlmText(raw)} ${MEDICAL_DISCLAIMER}`,
+          answer: finalLlmAnswer(raw, facts),
         };
       }
       return {

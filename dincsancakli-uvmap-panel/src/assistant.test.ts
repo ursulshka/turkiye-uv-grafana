@@ -17,6 +17,9 @@ describe('assistant yardımcıları', () => {
     expect(planSummary(plan)).toBe('Antalya · yarın · 12:00–15:00');
     expect(planSummary({ ...plan, dayOffset: 0, startHour: 0, endHour: 23 })).toBe('Antalya · bugün · gün boyu');
     expect(dayLabel(2)).toBe('öbür gün');
+    expect(
+      planSummary({ ...plan, place: { name: 'Uludağ', kind: 'kayak', elevation: 1895 }, city: 'Bursa', plate: 16 })
+    ).toBe('Uludağ (Bursa) · yarın · 12:00–15:00');
   });
 
   it('asistanı destekleyen veri kaynağını tanır', () => {

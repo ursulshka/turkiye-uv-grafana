@@ -11,9 +11,19 @@ export type AssistantStatus = 'ok' | 'no_data' | 'not_understood' | 'error';
 /** Where the final text came from. `template` = deterministic text built from the data (always safe). */
 export type AssistantSource = 'llm' | 'template';
 
+/** A named place inside the province (Taksim, Uludağ, Ölüdeniz...). The province's UV forecast is used for it. */
+export interface PlanPlace {
+  name: string;
+  kind: 'semt' | 'sahil' | 'doga' | 'turistik' | 'kayak' | 'yayla' | 'dag';
+  /** metres, only for ski resorts, plateaus and mountains */
+  elevation?: number;
+}
+
 export interface AssistantPlan {
   city: string;
   plate: number;
+  /** Set when the question named a place instead of (or before) a province. */
+  place?: PlanPlace;
   /** 0 = today, 1 = tomorrow, 2 = day after tomorrow (Europe/Istanbul) */
   dayOffset: number;
   startHour: number;
@@ -48,5 +58,5 @@ export function isAssistantApi(ds: unknown): ds is AssistantApi {
 export const ASSISTANT_EXAMPLES = [
   "Yarın 12-15 arası Antalya'da olacağım",
   "Bugün İstanbul'da öğleden sonra dışarı çıkacağım",
-  "Yarın sabah Ankara'da yürüyüşe çıkacağım",
+  "Yarın Uludağ'da kayak yapacağım",
 ];

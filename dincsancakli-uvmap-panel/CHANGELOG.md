@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2
+
+- AI cevap kartında yer adı: "Uludağ (Bursa) · yarın · 12:00–15:00"
+- Örnek sorulara "Yarın Uludağ'da kayak yapacağım" eklendi
+
 ## 1.2.1
 
 - Varsayılan görünüm kabartma (3D); düz harita (2D) sağ üstteki düğmeyle seçilebilir

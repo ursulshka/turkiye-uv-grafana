@@ -1,4 +1,4 @@
-import { AssistantPlan } from '../shared/assistant';
+import { AssistantPlan, PlanPlace } from '../shared/assistant';
 import { UvCategory, uvCategory } from '../shared/uv';
 import { OpenMeteoLocation } from '../types';
 
@@ -45,6 +45,8 @@ export interface Facts {
   /** First hour after which the rounded UV index stays below 3 (Low) for the rest of the day, if the day has higher values. */
   lowRiskFromHour: number | null;
   assumptions: string[];
+  /** The named place, if the question was about one (Taksim, Uludağ...). */
+  place?: PlanPlace;
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -64,6 +66,7 @@ export function buildFacts(plan: AssistantPlan, points: HourPoint[], nowMs: numb
     startHour: plan.startHour,
     endHour: plan.endHour,
     assumptions: plan.assumptions,
+    ...(plan.place ? { place: plan.place } : {}),
   };
   if (samples.length === 0) {
     return { ...base, noData: true, samples, minUv: null, maxUv: null, peakHour: null, category: null, lowRiskFromHour: null };

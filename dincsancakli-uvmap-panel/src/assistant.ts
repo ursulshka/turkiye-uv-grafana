@@ -12,9 +12,18 @@
 export type AssistantStatus = 'ok' | 'no_data' | 'not_understood' | 'error';
 export type AssistantSource = 'llm' | 'template';
 
+/** Soruda il yerine bir yer geçtiyse (Taksim, Uludağ, Ölüdeniz...). O ilin UV tahmini kullanılır. */
+export interface PlanPlace {
+  name: string;
+  kind: 'semt' | 'sahil' | 'doga' | 'turistik' | 'kayak' | 'yayla' | 'dag';
+  /** metre (kayak merkezi, yayla, dağ) */
+  elevation?: number;
+}
+
 export interface AssistantPlan {
   city: string;
   plate: number;
+  place?: PlanPlace;
   /** 0 = bugün, 1 = yarın, 2 = öbür gün (Europe/Istanbul) */
   dayOffset: number;
   startHour: number;
@@ -48,7 +57,7 @@ export const DEFAULT_ASSISTANT_UID = 'turkiye-uv';
 export const ASSISTANT_EXAMPLES = [
   "Yarın 12-15 arası Antalya'da olacağım",
   "Bugün İstanbul'da öğleden sonra dışarı çıkacağım",
-  "Yarın sabah Ankara'da yürüyüşe çıkacağım",
+  "Yarın Uludağ'da kayak yapacağım",
 ];
 
 const HOUR = 3600_000;
@@ -75,5 +84,6 @@ const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
 /** Kartın başlığı: "Antalya · yarın · 12:00–15:00" */
 export function planSummary(plan: AssistantPlan): string {
   const hours = plan.startHour === 0 && plan.endHour === 23 ? 'gün boyu' : `${hh(plan.startHour)}–${hh(plan.endHour)}`;
-  return `${plan.city} · ${dayLabel(plan.dayOffset)} · ${hours}`;
+  const where = plan.place ? `${plan.place.name} (${plan.city})` : plan.city;
+  return `${where} · ${dayLabel(plan.dayOffset)} · ${hours}`;
 }

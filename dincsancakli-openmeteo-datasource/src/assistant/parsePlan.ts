@@ -1,5 +1,6 @@
 import { AssistantPlan } from '../shared/assistant';
 import { CITIES, City } from '../shared/cities';
+import { Place, PLACES } from '../shared/places';
 import { normText } from './text';
 
 export type ParseFailure = 'no_city' | 'bad_hours' | 'bad_day';
@@ -15,7 +16,76 @@ export const CITY_SUFFIXES = new Set([
   'tayim', 'teyim', 'tayiz', 'teyiz', 'tasin', 'tesin', 'tasiniz', 'tesiniz',
 ]);
 
+/**
+ * Extra endings for place names that end in a possessive ("Gölü'nde", "Dağı'na", "Yaylası'ndan", "Caddesi'nde").
+ * Same shape as CITY_SUFFIXES (ASCII-normalised).
+ */
+export const PLACE_SUFFIXES = new Set([
+  ...CITY_SUFFIXES,
+  // accusative after a consonant: "Efes'i", "Uludağ'ı", "Taksim'i"
+  'i', 'u',
+  'na', 'ne', 'nda', 'nde', 'ndan', 'nden', 'ni', 'nu', 'ndaki', 'ndeki', 'ndayim', 'ndeyim', 'ndayiz', 'ndeyiz',
+]);
+
 const NAMES = CITIES.map((c) => ({ city: c, key: normText(c.name) }));
+
+const keyOf = (s: string) => normText(s).replace(/[^a-z0-9]+/g, '');
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const PLACE_KEYS = PLACES.map((p) => ({
+  place: p,
+  keys: Array.from(new Set([keyOf(p.name), ...(p.aliases ?? []).map(keyOf)])).filter((k) => k.length >= 3),
+  // "Kemer'de", "Kemerde", "KEMER" (not "kemer"): for names that are also everyday words
+  capitalized: p.capitalizedOnly
+    ? new RegExp(`(?<![\\p{L}\\d])(?:${escapeRe(p.name)}|${escapeRe(p.name.toLocaleUpperCase('tr-TR'))})`, 'u')
+    : null,
+}));
+
+interface LocationHit {
+  /** token position: the first-mentioned location wins */
+  index: number;
+  /** length of the matched key: at the same position a longer name wins ("Ağrı Dağı" over "Ağrı") */
+  length: number;
+  plate: number;
+  city: City;
+  place?: Place;
+}
+
+/**
+ * Finds every province and known place in the (normalised) question, in the order they are mentioned.
+ * Places may span several words ("Bağdat Caddesi'nde", "Ölü Deniz"), so consecutive tokens are also joined.
+ */
+export function findLocations(question: string): LocationHit[] {
+  const norm = normText(question);
+  const tokens = norm.split(/[^a-z0-9]+/).filter(Boolean);
+  const hits: LocationHit[] = [];
+  tokens.forEach((token, index) => {
+    for (const { city, key } of NAMES) {
+      if (token.startsWith(key) && CITY_SUFFIXES.has(token.slice(key.length))) {
+        hits.push({ index, length: key.length, plate: city.plate, city });
+      }
+    }
+    for (const { place, keys, capitalized } of PLACE_KEYS) {
+      for (const key of keys) {
+        let joined = '';
+        for (let span = 0; span < 4 && index + span < tokens.length; span++) {
+          joined += tokens[index + span];
+          if (joined.startsWith(key) && PLACE_SUFFIXES.has(joined.slice(key.length))) {
+            if (capitalized && !capitalized.test(question)) {
+              continue;
+            }
+            const city = CITIES.find((c) => c.plate === place.plate)!;
+            hits.push({ index, length: key.length, plate: place.plate, city, place });
+          }
+        }
+      }
+    }
+  });
+  // first mention wins; at the same position the longest name wins
+  hits.sort((a, b) => a.index - b.index || b.length - a.length);
+  return hits;
+}
+
 
 export function findCity(norm: string): { city: City; multiple: boolean } | null {
   const tokens = norm.split(/[^a-z0-9]+/).filter(Boolean);
@@ -86,13 +156,20 @@ function findHours(norm: string): Hours {
  */
 export function parsePlan(question: string): ParseResult {
   const norm = normText(question);
-  const hit = findCity(norm);
-  if (!hit) {
+  const hits = findLocations(question);
+  if (hits.length === 0) {
     return { ok: false, reason: 'no_city' };
   }
+  const hit = hits[0];
   const assumptions: string[] = [];
-  if (hit.multiple) {
-    assumptions.push(`Birden fazla il geçti, ilk bahsedilen (${hit.city.name}) kullanıldı.`);
+  if (hit.place) {
+    assumptions.push(
+      `${hit.place.name}, ${hit.city.name} ilinde: ${hit.city.name} il merkezinin UV tahmini kullanıldı.`
+    );
+  }
+  if (hits.some((h) => h.plate !== hit.plate)) {
+    const label = hit.place ? `${hit.place.name}, ${hit.city.name}` : hit.city.name;
+    assumptions.push(`Birden fazla yer geçti, ilk bahsedilen (${label}) kullanıldı.`);
   }
   const dayOffset = findDay(norm);
   if (dayOffset === null && UNSUPPORTED_DAY.test(norm)) {
@@ -113,6 +190,15 @@ export function parsePlan(question: string): ParseResult {
     plan: {
       city: hit.city.name,
       plate: hit.city.plate,
+      ...(hit.place
+        ? {
+            place: {
+              name: hit.place.name,
+              kind: hit.place.kind,
+              ...(hit.place.elevation !== undefined ? { elevation: hit.place.elevation } : {}),
+            },
+          }
+        : {}),
       dayOffset: dayOffset ?? 0,
       startHour: hours?.start ?? 0,
       endHour: hours?.end ?? 23,

@@ -2,6 +2,7 @@ import { MEDICAL_DISCLAIMER } from '../shared/uv';
 import { Facts } from './facts';
 import { CITIES } from '../shared/cities';
 import { CITY_SUFFIXES } from './parsePlan';
+import { CITY_ELEVATION } from '../shared/cityElevations';
 import { fmtUv, hh, normText } from './text';
 
 export const NOT_UNDERSTOOD_TEXT =
@@ -18,10 +19,54 @@ export function parseFailureText(reason: 'no_city' | 'bad_hours' | 'bad_day'): s
   return reason === 'bad_hours' ? BAD_HOURS_TEXT : reason === 'bad_day' ? BAD_DAY_TEXT : NOT_UNDERSTOOD_TEXT;
 }
 
+const fmtM = (m: number) => m.toLocaleString('tr-TR');
+
+/**
+ * Deterministic extra sentence for a named place. Written by code from WHO's general statements, never by the LLM,
+ * and appended after the verified text (so the verifier does not need to know these numbers):
+ *  - ski resorts, plateaus, mountains: altitude raises UV by ~10-12 % per 1000 m above the province centre
+ *  - ski resorts: snow can reflect up to 80 % of UV
+ *  - beaches: sand (~15 %) and sea foam (~25 %) reflect UV
+ */
+export function placeNote(f: Facts): string {
+  const p = f.place;
+  if (!p) {
+    return '';
+  }
+  const parts: string[] = [];
+  const cityElev = CITY_ELEVATION[f.plate];
+  if (p.elevation !== undefined && cityElev !== undefined && p.elevation - cityElev >= 300) {
+    const dz = p.elevation - cityElev;
+    const lo = Math.round((10 * dz) / 1000);
+    const hi = Math.round((12 * dz) / 1000);
+    parts.push(
+      `${p.name} yaklaşık ${fmtM(p.elevation)} m yükseklikte, ${f.city} il merkezinden ~${fmtM(dz)} m yukarıda. ` +
+        `DSÖ'ye göre UV, rakım her 1000 m arttığında ~%10–12 artar; orada UV, il merkezi tahmininden yaklaşık %${lo}–${hi} daha yüksek olabilir.`
+    );
+  }
+  if (p.kind === 'kayak') {
+    parts.push("Kar, UV'nin %80'e kadarını yansıtabilir.");
+  }
+  if (p.kind === 'sahil') {
+    parts.push("Kum ve deniz yüzeyi UV'yi yansıtır (DSÖ: kuru kum ~%15, deniz köpüğü ~%25).");
+  }
+  return parts.length ? parts.join(' ') + ' ' : '';
+}
+
+/** "Taksim (İstanbul)" when the question named a place, otherwise the province. */
+function where(f: Facts): string {
+  return f.place ? `${f.place.name} (${f.city})` : f.city;
+}
+
+/** Final text from a verified LLM answer: the place note and the medical disclaimer are always added by code. */
+export function finalLlmAnswer(raw: string, f: Facts): string {
+  return `${cleanLlmText(raw)} ${placeNote(f)}${MEDICAL_DISCLAIMER}`;
+}
+
 /** Deterministic answer built only from the data. Used when there is no LLM, or the LLM text failed verification. */
 export function templateAnswer(f: Facts): string {
   if (f.noData || f.category === null || f.maxUv === null || f.minUv === null) {
-    return `${f.city} için ${f.dayLabel} ${windowText(f)} UV verisi yok (veri bulunamadı). ${MEDICAL_DISCLAIMER}`;
+    return `${where(f)} için ${f.dayLabel} ${windowText(f)} UV verisi yok (veri bulunamadı). ${MEDICAL_DISCLAIMER}`;
   }
   const range = f.minUv === f.maxUv ? fmtUv(f.maxUv) : `${fmtUv(f.minUv)}–${fmtUv(f.maxUv)}`;
   const low =
@@ -29,8 +74,8 @@ export function templateAnswer(f: Facts): string {
       ? ` Gün içinde UV, saat ${hh(f.lowRiskFromHour)} ve sonrasında Düşük kategoriye iniyor.`
       : '';
   return (
-    `${f.city}, ${f.dayLabel} ${windowText(f)} UV ${range} (${f.category.label}). ` +
-    `DSÖ genel önerisi: ${f.category.advice}${low} ${MEDICAL_DISCLAIMER}`
+    `${where(f)}, ${f.dayLabel} ${windowText(f)} UV ${range} (${f.category.label}). ` +
+    `DSÖ genel önerisi: ${f.category.advice}${low} ${placeNote(f)}${MEDICAL_DISCLAIMER}`
   );
 }
 
@@ -38,6 +83,8 @@ export function templateAnswer(f: Facts): string {
 export function llmFacts(f: Facts) {
   return {
     il: f.city,
+    // only the name: the place's altitude / reflection note is added by code after verification
+    yer: f.place?.name ?? null,
     gun: f.dayLabel,
     saat_araligi: `${hh(f.startHour)}-${hh(f.endHour)}`,
     uv_min: f.minUv,
