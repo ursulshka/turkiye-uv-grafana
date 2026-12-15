@@ -1,9 +1,9 @@
 # Türkiye UV Asistanı: Grafana Eklentileri
 
-**Developed by İlkim Dinç & Zeliha Ece Sancaklı**
+**Developed by İlkim Dinç & Zeliha Ece Sancaklı** (grup: 2 kişi)
 MIS 233.01 Advanced Web Development · Boğaziçi Üniversitesi · Fall 2026
 
-Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo verisiyle gösteren, Grafana için iki eklentiden oluşan bir proje:
+Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo tahmin verisiyle, DSÖ (WHO) renk skalasıyla bir harita üzerinde gösteren ve "Yarın 12-15 arası Antalya'da olacağım" gibi bir plan cümlesini **veriye dayanarak** cevaplayan, Grafana için iki eklentiden oluşan bir proje:
 
 | Klasör | Eklenti | Geliştiren |
 | --- | --- | --- |
@@ -13,6 +13,12 @@ Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo verisiyle gösteren, Grafa
 ![Türkiye UV Haritası, kabartma (3D) görünüm](dincsancakli-uvmap-panel/src/img/screenshot.png)
 
 _Kabartma (3D) görünüm, canlı Open-Meteo verisi, 14 Aralık 2026 12:00. Renkler il verisinden ve DSÖ rakım kuralından tahmin edilir: yüksek kesimlerde UV daha yüksektir (sarı)._
+
+## Zorunlu şartlar
+
+- [x] Eklentiler **derleniyor** (`npm run build` ikisinde de `compiled successfully`)
+- [x] Eklentiler Grafana'da **yükleniyor** (Grafana 13.2.4, Docker)
+- [x] İki ismimiz de panelin altında görünür: "Developed by İlkim Dinç & Zeliha Ece Sancaklı · MIS 233 · Fall 2026" (veri kaynağının ayar ekranında da yazar)
 
 ## Kurulum (panel + veri kaynağı, canlı Open-Meteo verisi)
 
@@ -33,21 +39,115 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Sonra http://localhost:3000 adresini aç. Giriş gerekmez. Ana sayfa **Türkiye UV Haritası (canlı Open-Meteo verisi)** panosudur ve 15 dakikada bir yenilenir.
+Sonra http://localhost:3000 adresini aç. Giriş gerekmez. Ana sayfa **Türkiye UV Haritası (canlı Open-Meteo verisi)** panosudur ve 15 dakikada bir yenilenir. Kapatmak için `docker compose down`.
 
-Kodda değişiklik yaptıktan sonra ilgili klasörde `npm run build` çalıştırıp tarayıcıyı yenilemek yeterlidir. Geliştirirken `npm run build` yerine `npm run dev` de kullanılabilir. Grafana'yı kapatmak için repo kökünde `docker compose down` yaz.
+**Yapay zekâ ayarı (`.env`):** Herhangi bir OpenAI uyumlu sohbet API'si çalışır (biz OpenRouter ile denedik):
 
-Panelin kendi örnek (sahte veri) panosu ve veri formatı için [`dincsancakli-uvmap-panel/README.md`](dincsancakli-uvmap-panel/README.md), veri kaynağının ayrıntıları için [`dincsancakli-openmeteo-datasource/README.md`](dincsancakli-openmeteo-datasource/README.md) dosyasına bak.
+```
+UV_AI_BASE_URL=https://openrouter.ai/api/v1
+UV_AI_MODEL=<sağlayıcının bir sohbet (instruct) modeli>
+UV_AI_API_KEY=<kendi anahtarın>
+```
 
-## Yol haritası
+Değerleri değiştirdikten sonra `docker compose up` ile Grafana'yı yeniden başlat. Anahtar boşsa uygulama bozulmaz, asistan şablon cevap verir.
 
-- [x] Panel: 81 il haritası, DSÖ renkleri, zaman kaydırıcısı, tooltip, panel ayarları, testler
-- [x] Veri kaynağı: Open-Meteo, il listesi, tahmin verisi, saat dilimi, önbellek, hata yönetimi, testler
-- [x] Panel: ayarlanabilir uyarı eşiği ve DSÖ önerili uyarı kartları
-- [x] Panel: otomatik yenilemede güncel saate geçme ve son güncellenme saati
-- [x] AI asistanı (veri kaynağı tarafı): plan cümlesini anlama, veriden doğrulanmış cevap, gizli API anahtarı
-- [x] AI asistanı (panel tarafı): soru kutusu, cevap kartı, haritada plandaki il ve saate gitme
-- [ ] Demo videosu (YouTube)
+Testler: her eklenti klasöründe `npm run test:ci`, `npm run typecheck`, `npm run lint`. Panelin kendi örnek (sahte veri) panosu ve veri formatı için [`dincsancakli-uvmap-panel/README.md`](dincsancakli-uvmap-panel/README.md), veri kaynağı ayrıntıları için [`dincsancakli-openmeteo-datasource/README.md`](dincsancakli-openmeteo-datasource/README.md).
+
+## Nasıl çalışıyor?
+
+```
+ Open-Meteo API ──► Veri kaynağı eklentisi ──► Panel eklentisi (harita, kartlar)
+ (81 il, tek istek)   · önbellek, hata yönetimi    ▲
+                      · saatlik/günlük tablo        │ "Yarın 12-15 arası Antalya'da olacağım"
+                      · askAssistant()  ◄───────────┘ (soru kutusu)
+                             │
+                             ▼  Grafana veri proxy'si (API anahtarı burada eklenir)
+                         LLM (OpenAI uyumlu)
+```
+
+1. **Veri:** Veri kaynağı, 81 ilin merkez koordinatları için Open-Meteo'ya **tek istek** atar (`Europe/Istanbul` saat dilimi) ve cevabı tablo biçimine çevirir (`uv_hourly`: time, city, plate, lat, lon, uv_index, uv_clear_sky; `uv_daily`: günlük en yüksek UV). Panel bu tabloyu okuyup haritayı boyar.
+2. **Panel:** İller DSÖ kategorisine göre renklenir (UV en yakın tam sayıya yuvarlanır: 0-2 Düşük, 3-5 Orta, 6-7 Yüksek, 8-10 Çok yüksek, 11+ Aşırı). Veri olmayan il gri kalır, değer uydurulmaz.
+3. **Asistan:** Soru kutusuna yazılan cümle veri kaynağındaki `askAssistant` fonksiyonuna gider (ayrıntı aşağıda).
+
+## Bonus olarak değerlendirilmesini istediğimiz özellikler
+
+Ödevin "Bonus Point Guide" tablosuna göre, **gerçekten yaptıklarımız** ve kanıtları:
+
+| Kategori | İddiamız | Nerede görülür |
+| --- | --- | --- |
+| **Datasource add** | Yeni bir veri kaynağı eklentisi yazdık (`dincsancakli-openmeteo-datasource`) | `dincsancakli-openmeteo-datasource/` |
+| **Datasource ops** | REST API'den veri okuma (Open-Meteo); sorgu düzenleyicide parametreler (mod: saatlik/günlük/ikisi, gün sayısı 1-7, il listesi); API verisini tablo (data frame) biçimine çevirme; hata yönetimi (ağ hatası, limit/429, geçersiz yanıt: anlaşılır mesaj, eksik değer uydurulmaz); 15 dk önbellek (aynı anda gelen istekler tek isteğe indirilir, hatalar önbelleğe yazılmaz) | `src/openmeteo.ts`, `src/transform.ts`, `src/datasource.ts`, `src/components/QueryEditor.tsx` |
+| **Panel ops** | Grafana sorgusundan gelen gerçek veriyi çizme; DSÖ renklendirmesi; gezinilebilir kabartma (3D) harita (varsayılan görünüm) ve rakıma göre nokta nokta UV tahmini; zaman kaydırıcısı ve oynat düğmesi; il üzerine gelince tooltip; 6 panel ayarı (görünüm, il adları, lejant, uyarı kartları, uyarı eşiği, AI asistanı); ayarlanabilir eşikli uyarı kartları ve DSÖ önerisi; otomatik yenilemede güncel saate geçme ve "Şimdi" düğmesi; panel boyutuna göre ölçeklenen harita (responsive) | `dincsancakli-uvmap-panel/src/` |
+| **AI** | Aşağıdaki bölüm | `src/assistant/` (veri kaynağı), `AssistantBox.tsx` (panel) |
+| **GitHub** | Herkese açık repo | bu repo |
+| **Documentation** | Kurulum, mimari, sınırlamalar ve bonus kanıt tablosu (bu dosya ve iki eklenti README'si) | |
+| **Test** | Jest birim testleri (veri kaynağı: 88 test; panel: UV okuma, asistan ve soru kutusu testleri) ve panel için Playwright E2E testleri; `typecheck` ve `lint` temiz | `src/__tests__/`, `*.test.ts(x)`, `tests/panel.spec.ts` |
+| **Good code** | TypeScript, ayrı modüller (parse / veri / doğrulama), ortak sözleşmeli tipler, testli saf fonksiyonlar | |
+| **YouTube** | Demo videosu: _bağlantı video yüklenince eklenecek_ | |
+
+Hak iddia **etmediklerimiz:** Superset, WebSocket, ikinci bir panel eklentisi.
+
+## AI bölümü: "Uydurmayan UV asistanı"
+
+**Fikir.** Büyük dil modelleri akıcı ama güvenilmez yazar: sayıyı, saati yanlış söyleyebilir. UV gibi sağlıkla ilgili bir konuda bu kabul edilemez. Bu yüzden LLM'e **bilgiyi bulma** işini vermiyoruz, yalnızca **veriden çıkarılmış bir cevabı akıcı Türkçeyle yazma** işini veriyoruz ve yazdığını **kontrol ediyoruz**.
+
+**Yöntem (veri kaynağında, `askAssistant`):**
+1. **Planı çöz (LLM'siz):** Kural tabanlı çözümleyici cümleden il (Türkçe ekleriyle: "İzmir'deyim", "Antalya'da"), gün (bugün / yarın / öbür gün) ve saat ya da günün bölümünü çıkarır. Anlayamazsa ya da desteklenmeyen bir zaman ifadesi varsa ("haftaya", "cuma") tahmin yürütmek yerine bunu söyler. Varsayımlar (ör. gün belirtilmedi, bugün alındı) cevap kartında görünür.
+2. **Gerçekleri hazırla:** Open-Meteo verisinden o il ve saat aralığı için UV değerleri, DSÖ kategorisi, en yüksek saat ve koruma gerektiren saatler hesaplanır. Veri yoksa **"veri yok"** der.
+3. **Şablon cevap üret:** Gerçeklerden deterministik bir metin yazılır. Bu her zaman doğrudur.
+4. **LLM yalnızca ifade eder:** Anahtar tanımlıysa LLM, gerçekleri verilen metni daha doğal yazar.
+5. **Doğrula:** LLM metnindeki her sayı ve saat gerçeklerle karşılaştırılır; ayrıca cümlenin **iddiası** da denetlenir: "en yüksek" saat gerçekten tepe saati mi, UV aralığı tam olarak en küçük/en büyük değer mi, kategori doğru mu, başka il ya da gün geçiyor mu, SPF/yanma süresi gibi kişisel bir sayı var mı. Uyuşmayan bir şey varsa LLM metni **atılır**, şablon cevap gösterilir ve kartta neyin uyuşmadığı yazar. LLM çağrısı hata verir ya da boş dönerse yine şablon cevap gösterilir.
+6. **Her cevapta** "genel bilgilendirmedir, tıbbi tavsiye değildir" ve "UV değerleri ölçüm değil, hava tahmin modeli çıktısıdır" notu bulunur. Cilt tipi, yanma süresi gibi kişisel/tıbbi bir hesap yapılmaz.
+
+**Gizli API anahtarı.** Anahtar panelde ve tarayıcıda yoktur. Veri kaynağının `secureJsonData` alanında durur ve Grafana'nın veri proxy'si, isteği sağlayıcıya iletirken `Authorization` başlığını sunucu tarafında ekler (`plugin.json` içindeki `routes`). Panel, anahtarı hiç görmeden `askAssistant` fonksiyonunu çağırır.
+
+**Panel tarafı.** Soru kutusu, örnek sorular, cevap kartı (plan özeti, "AI ile yazıldı" / "veriden hazırlandı" rozeti, varsayımlar, doğrulama uyarısı) ve cevap gelince haritanın plandaki saate gidip ili halkayla işaretlemesi.
+
+### Doğruluk deneyi: yapay zekâ UV konusunda uydurma yapıyor mu?
+
+**Soru.** Bir dil modeli (LLM) UV değerleri hakkında soru yanıtlarken uydurma yapıyor mu? Bizim tasarımımız (soruyu önce kodla çözmek, verileri kodla hesaplamak, LLM'e yalnızca ifade ettirmek, çıkan metni doğrulamak) bunu ne kadar azaltıyor?
+
+**Yöntem.** `dincsancakli-openmeteo-datasource/experiment/` klasöründe, tekrar çalıştırılabilir bir deney:
+
+- 30 soru ve beklenen sonuçları çalıştırmadan önce elle yazıldı (net plan, günün bölümü, yazım farkları, eksik/geçersiz bilgi, kapsam dışı/kişisel soru, uç durum).
+- Veri dondurulur: gerçek Open-Meteo tahmini bir kez indirilir (`snapshot.json`); yüksek UV'yi sınamak için ayrıca **sentetik** bir yaz günü kullanılır (gerçek veri değildir, raporda böyle etiketlenir).
+- Doğru cevap, doğrulayıcıdan **bağımsız yazılmış bir denetçi** ile ham veriden hesaplanır (aralık min/max mi, tepe saati doğru mu, kategori, il, gün, SPF/yanma süresi gibi kişisel bilgi).
+- Koşullar: **C0** sade LLM (veri yok) · **C1** LLM + doğrulanmış veriler, doğrulama yok · **C2** C1 + doğrulayıcı + şablon yedeği (sistemimiz).
+- Model: `meta/muse-ember-1.1:free`, `temperature: 0`. Her soru 2 kez soruldu (aynı metin çıktığı için bağımsız örnek sayılmaz: 28 benzersiz metin).
+
+**Sonuçlar** (ayrıntı: `experiment/out/RESULTS.md`, `experiment/out/REANALYSIS.md`):
+
+| | Sonuç |
+|---|---|
+| Soru çözümleyici (kodla, LLM yok) | ilk koşuda 27/30; hata bulundu ve düzeltildi → 30/30 (**düzeltme aynı sorular üzerinde yapıldığı için 30/30 bağımsız bir doğruluk ölçüsü değildir**) |
+| Veri verilmeyen LLM (C0), geçerli sorular | 37/46 yanıtta (%80) veriyle çelişen ya da veriye dayanmayan iddia; C0 yanıtlarının (60) %93'ü kesin UV/saat/kategori iddiası içeriyor |
+| Veri verilmeyen LLM, cevaplanmaması gereken sorular (Mars, Paris, "haftaya", geçersiz saat) | 12/14 (%86) uydurdu; "cilt tipin 2, ~20 dakikada yanarsın" ve "SPF 50+" gibi kişisel tavsiyeler de verdi |
+| Doğrulanmış veriyle LLM (C1) | 28 benzersiz metnin hiçbirinde hata bulunmadı (denetçiye göre); yanlış alarm 0 |
+| Sistemimiz (C2) | kullanıcıya ulaşan hatalı yanıt 0/46 |
+
+**Doğrulayıcıyı sınamak için hata enjeksiyonu.** Doğal hata neredeyse çıkmadığı için doğrulayıcıyı, hatasız gerçek LLM metinlerine bilerek hata sokarak sınadık (bunlar gerçek LLM hataları değil, bizim ürettiğimiz hatalardır):
+
+| Doğrulayıcı | Bilinen kalıplardaki 187 enjekte hatadan yakalanan |
+|---|---|
+| v1: yalnız sayı kontrolü (ilk sürüm) | 79/187 (%42): yanlış kategori, il, gün, tepe saati ve UV aralığını **hiç** yakalamadı |
+| v2: iddia kontrolü (şimdiki sürüm) | 187/187 (%100) |
+| v2, bilinen kör noktalar ("UV zirvesi 14:00", "saat 14'te", yazıyla sayı, kategori sözcüksüz ciddiyet çelişkisi) | 0/104 |
+
+Yani deney bize iki şey gösterdi: (1) ilk doğrulayıcımız sayıları denetliyor ama cümlenin **ne iddia ettiğini** denetlemiyordu; bunu deneyle bulup düzelttik. (2) Doğrulayıcı desen tabanlıdır ve bilmediği ifade kalıplarını yakalayamaz; asıl güvenlik, LLM'e hesaplama yaptırmamak ve LLM metni şüpheliyse şablonu göstermektir.
+
+**Sınırlar.** Tek bir ücretsiz model, küçük örneklem; yüzdeler kaba göstergedir. Soruları biz yazdık. Denetçi ve doğrulayıcı aynı kişilerce yazıldığı için ortak kör noktaları olabilir. İlk koşuda denetçinin kendisinde de bir hata bulundu (11 sahte alarm) ve düzeltildi; tüm ham LLM metinleri `results.json` içinde saklıdır. İlk koşuda `max_tokens: 1500` iken düşünen modelin yanıtlarının 15/24'ü boş döndü (şablon yedeği devreye girdi); `4000`'e çıkarınca 0/46.
+
+
+## Sınırlamalar (dürüst notlar)
+
+- **UV değerleri bir tahmindir, ölçüm değildir.** Open-Meteo'nun hava modelinden gelir. Bulutları ve yerel koşulları tam yansıtmayabilir.
+- **81 il merkezi noktası.** Harita il sınırlarını çizer ama her ilin değeri tek bir merkez noktasından alınır, ilin her yerini temsil etmez. Kabartma görünümündeki rakıma göre nokta nokta değerler de bir tahmindir.
+- **Doğrulayıcı desen tabanlıdır.** Sayıları, saatleri, "en yüksek" ve "düşük olacağı" saatleri, UV aralığını, kategoriyi, ili, günü ve kişisel sayıları (SPF, dakika) denetler; ama cümleyi "anlamaz". Deneyde bilmediği ifade kalıplarını ("UV zirvesi 14:00", "saat 14'te", yazıyla sayı) yakalayamadığı görüldü. Asıl güvence, hesapların kodla yapılması ve şüphede şablona dönülmesidir.
+- **Zaman kapsamı:** Yalnızca bugün, yarın ve öbür gün. Başka zaman ifadeleri reddedilir.
+- **Ücretsiz LLM modelleri** yoğun saatlerde sınırlanabilir (429) ve bazıları cevaptan önce "düşünerek" token harcar. Token sınırı 4000'dir; yine de boş ya da hatalı dönerse asistan şablon cevaba düşer.
+- **Kış UV'si düşüktür.** Aralık ayında Türkiye'de harita çoğunlukla yeşil ve sarıdır, akşam ve gece UV 0'dır. Renk çeşitliliği için panelin örnek panosu 15 Temmuz tarihli **sahte** veri kullanır (gerçek veri değildir; panelin README'sinde açıklanmıştır). Deneydeki "summer" verisi de sentetiktir.
+- **Open-Meteo ücretsiz katmanı** ticari olmayan kullanım içindir ve istek limitleri vardır. Veri, CC BY 4.0 lisansıyla, kaynak göstererek kullanılmıştır. Önbellek istek sayısını azaltır.
+- Eklentiler imzasız (unsigned) çalışır, Docker ortamında bu izin verilmiştir.
 
 ## Veri kaynakları
 
