@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.4
+
+- Yakınlaşınca kabartma netleşir: ekranda görünen bölge 4 kat çözünürlüklü arazi karolarıyla (~240 m/piksel, 78 karo) yeniden çizilir; vadiler ve sırtlar seçilir hale gelir
+- Karolar yalnızca yakınlaşınca ve yalnızca görünen bölge için yüklenir; genel görünüm eskisi gibi tek görüntü
+- İl sınırları ve şehir noktaları yakınlaşınca kalınlaşmıyor
+- Kıyı çizgisi her katmanda il sınırlarından çiziliyor (kabartma ile sınırlar birebir örtüşür)
+
 ## 1.2.3
 
 - Bir ile tıklayınca harita o ile yumuşakça yakınlaşır, diğer iller kararır; üstte ilin adı, UV'si ve merkez rakımı çıkar (2D ve 3D)

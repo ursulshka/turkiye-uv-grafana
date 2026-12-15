@@ -4,6 +4,7 @@ import { IconButton } from '@grafana/ui';
 import { MAP_HEIGHT, MAP_WIDTH, PROVINCES } from '../data/provinces';
 import { CITY_ELEVATION } from '../data/relief';
 import { fitProvince } from '../focus';
+import { DETAIL_MIN_ZOOM, detailResolution, drawDetail, MapRect, visibleMapRect } from '../reliefDetail';
 import {
   buildWeights,
   CityPoint,
@@ -100,6 +101,11 @@ export const ReliefMap: React.FC<Props> = ({
   const [assets, setAssets] = useState<Awaited<ReturnType<typeof loadAssets>> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fieldRef = useRef<Float32Array | null>(null);
+  // UV renk alanı (ayrıntılı katman da bunu kullanır) ve yakınlaşınca çizilen ayrıntılı kabartma
+  const colorsRef = useRef<HTMLCanvasElement | null>(null);
+  const detailRef = useRef<HTMLCanvasElement>(null);
+  const pendingDetail = useRef<HTMLCanvasElement | null>(null);
+  const [detail, setDetail] = useState<{ rect: MapRect; version: number } | null>(null);
   const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean; plate: number | null } | null>(
     null
   );
@@ -159,6 +165,7 @@ export const ReliefMap: React.FC<Props> = ({
     const img = cg.createImageData(GRID_W, GRID_H);
     colorizeField(field, img.data);
     cg.putImageData(img, 0, 0);
+    colorsRef.current = colors;
 
     const g = canvas.getContext('2d')!;
     g.save();
@@ -237,6 +244,47 @@ export const ReliefMap: React.FC<Props> = ({
       }
     }
   }
+
+  // Yakınlaşınca görünen bölgeyi ayrıntılı karolarla yeniden çiz (gezinme durduktan kısa süre sonra)
+  useEffect(() => {
+    if (!assets || dragging || view.k < DETAIL_MIN_ZOOM || typeof Path2D === 'undefined') {
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(
+      async () => {
+        const rect = visibleMapRect(view, box, base);
+        const colors = colorsRef.current;
+        if (!rect || !colors) {
+          return;
+        }
+        const res = detailResolution(rect, (base.w / MAP_WIDTH) * view.k, window.devicePixelRatio || 1);
+        const canvas = await drawDetail(colors, rect, res);
+        if (!cancelled && canvas) {
+          pendingDetail.current = canvas;
+          setDetail((d) => ({ rect, version: (d?.version ?? 0) + 1 }));
+        }
+      },
+      animate ? 700 : 200
+    );
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [assets, dragging, view, box, base, animate, uvByPlate]);
+
+  // Yeni çizilen ayrıntılı katmanı ekrana aktar (boyamadan önce, titreme olmasın)
+  useLayoutEffect(() => {
+    const src = pendingDetail.current;
+    const dst = detailRef.current;
+    if (!src || !dst) {
+      return;
+    }
+    pendingDetail.current = null;
+    dst.width = src.width;
+    dst.height = src.height;
+    dst.getContext('2d')?.drawImage(src, 0, 0);
+  }, [detail]);
 
   // Fare tekerleği: sayfanın kaymasını engelleyip yakınlaştır (pasif olmayan dinleyici gerekir)
   useEffect(() => {
@@ -318,6 +366,9 @@ export const ReliefMap: React.FC<Props> = ({
   const k = view.k;
   const labelsVisible = showLabels || k >= 2.2;
   const border = 'rgba(25,25,25,0.55)';
+  // Bir ekran pikseli kaç harita birimi: çizgiler yakınlaşınca kalınlaşmasın.
+  // (vector-effect="non-scaling-stroke" CSS ile ölçeklenen kapta Chrome'da işe yaramıyor.)
+  const px = base.w > 0 ? MAP_WIDTH / (base.w * k) : 1;
 
   return (
     <div
@@ -370,6 +421,19 @@ export const ReliefMap: React.FC<Props> = ({
           height={IMG_H}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         />
+        {/* Yakınlaşınca: görünen bölgenin ayrıntılı (4 kat çözünürlüklü) kabartması */}
+        <canvas
+          ref={detailRef}
+          data-testid="relief-detail"
+          style={{
+            position: 'absolute',
+            display: detail && k >= DETAIL_MIN_ZOOM ? 'block' : 'none',
+            left: ((detail?.rect.x0 ?? 0) / MAP_WIDTH) * base.w,
+            top: ((detail?.rect.y0 ?? 0) / MAP_WIDTH) * base.w,
+            width: ((detail?.rect.w ?? 0) / MAP_WIDTH) * base.w,
+            height: ((detail?.rect.h ?? 0) / MAP_WIDTH) * base.w,
+          }}
+        />
         <svg
           viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
           preserveAspectRatio="none"
@@ -389,9 +453,8 @@ export const ReliefMap: React.FC<Props> = ({
                 data-testid={focused ? 'relief-focused' : undefined}
                 fill={dimmed ? 'rgba(10,12,20,0.42)' : 'transparent'}
                 stroke={focused || hovered ? '#ffffff' : alert ? theme.colors.text.primary : border}
-                strokeWidth={focused ? 2.6 : hovered ? 2 : alert ? 1.4 : 0.7}
+                strokeWidth={(focused ? 2.6 : hovered ? 2 : alert ? 1.4 : 0.7) * px}
                 style={{ transition: 'fill 0.4s ease', cursor: 'pointer' }}
-                vectorEffect="non-scaling-stroke"
                 pointerEvents="all"
                 onMouseMove={(e) => {
                   if (dragging) {
@@ -412,8 +475,7 @@ export const ReliefMap: React.FC<Props> = ({
                 r={2.1 / Math.sqrt(k)}
                 fill="#ffffff"
                 stroke="#1b1b1b"
-                strokeWidth={0.8}
-                vectorEffect="non-scaling-stroke"
+                strokeWidth={0.8 * px}
                 data-testid="relief-city"
               />
             ))}
@@ -445,8 +507,7 @@ export const ReliefMap: React.FC<Props> = ({
                   r={7 / Math.sqrt(k)}
                   fill="none"
                   stroke={theme.colors.primary.main}
-                  strokeWidth={3}
-                  vectorEffect="non-scaling-stroke"
+                  strokeWidth={3 * px}
                   data-testid="uvmap-highlight"
                 />
               ))}
