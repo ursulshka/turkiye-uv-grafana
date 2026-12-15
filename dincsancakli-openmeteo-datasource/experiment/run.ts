@@ -306,6 +306,13 @@ function report(datasets: Record<string, Dataset>) {
   const L = (s = '') => lines.push(s);
   L(`# UV Asistanı doğruluk deneyi — sonuçlar${MOCK ? ' (MOCK / SİMÜLASYON — gerçek sonuç değildir)' : ''}`);
   L();
+  // Bu dosya her çalıştırmada baştan yazılır; okuyanı güncel puanlamaya yönlendiren not da her seferinde eklenir.
+  L(
+    '> **Not:** Bu dosya, deney çalıştırıldığı andaki denetçiyle puanlanmıştır. Kayıtlı metinlerin güncel denetçiyle ' +
+      'yeniden puanlanması ve iki doğrulayıcının karşılaştırması [REANALYSIS.md](REANALYSIS.md) dosyasındadır ' +
+      '(`npx --yes tsx experiment/reanalyze.ts experiment/out/results.json`); README\'deki sayılar oradan alınır.'
+  );
+  L();
   L(`- Tarih: ${new Date().toISOString().slice(0, 10)} · Model: \`${MOCK ? 'simüle edilmiş LLM' : process.env.UV_AI_MODEL}\` · temperature 0 · tekrar sayısı: ${REPEATS}`);
   L(`- Veri "live": ${datasets.live.note}`);
   L(`- Veri "summer": ${datasets.summer.note}`);
