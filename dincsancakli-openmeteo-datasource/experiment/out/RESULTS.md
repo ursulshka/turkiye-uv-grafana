@@ -1,5 +1,7 @@
 # UV Asistanı doğruluk deneyi — sonuçlar
 
+> **Not:** Bu tablo ilk ölçümdür. İlk ölçümde denetçinin kendisinde bir hata vardı (11 sahte alarm). Düzeltilmiş sonuçlar [REANALYSIS.md](REANALYSIS.md) dosyasındadır; README'deki sayılar oradan alınmıştır.
+
 - Tarih: 2026-12-15 · Model: `meta/muse-ember-1.1:free` · temperature 0 · tekrar sayısı: 2
 - Veri "live": Gerçek Open-Meteo tahmini, indirilme: 2026-12-15T10:33:34.139Z, "bugün" = 2026-12-15
 - Veri "summer": SENTETİK yaz verisi (15 Temmuz, güneş geometrisinden hesaplandı; gerçek ölçüm/tahmin değil). Yüksek UV değerlerini sınamak için.
