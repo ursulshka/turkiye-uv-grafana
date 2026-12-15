@@ -3,7 +3,19 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { FieldType, getDefaultTimeRange, LoadingState, toDataFrame } from '@grafana/data';
 import { UvMapPanel } from './UvMapPanel';
 
-function renderRelief() {
+// jsdom'da PointerEvent yok; fare koordinatları taşısın diye MouseEvent'ten türetiyoruz
+if (typeof window.PointerEvent === 'undefined') {
+  class PointerEventPolyfill extends MouseEvent {
+    pointerId: number;
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 1;
+    }
+  }
+  (window as any).PointerEvent = PointerEventPolyfill;
+}
+
+function renderRelief(displayMode: 'relief' | 'areas' = 'relief') {
   const frame = toDataFrame({
     fields: [
       { name: 'time', type: FieldType.time, values: [1, 1] },
@@ -17,7 +29,7 @@ function renderRelief() {
       id={1}
       data={{ series: [frame], state: LoadingState.Done, timeRange: getDefaultTimeRange() }}
       options={{
-        displayMode: 'relief',
+        displayMode,
         showLabels: false,
         showLegend: true,
         showAlerts: true,
@@ -63,5 +75,42 @@ describe('Kabartma görünümü', () => {
     expect(screen.getByText('1.6×')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Tüm Türkiye'));
     expect(screen.queryByText('1.6×')).not.toBeInTheDocument();
+  });
+
+  it('ile tıklayınca il kartı açılır, diğer iller kararır; × ile tüm Türkiye', () => {
+    renderRelief();
+    const map = screen.getByTestId('uvmap-relief');
+    const bursa = map.querySelector('path[data-plate="16"]')!;
+    fireEvent.pointerDown(bursa, { button: 0, clientX: 50, clientY: 50 });
+    fireEvent.pointerUp(bursa, { clientX: 50, clientY: 50 });
+    expect(screen.getByTestId('uvmap-focus')).toHaveTextContent('Bursa');
+    expect(screen.getByTestId('uvmap-focus')).toHaveTextContent('UV 4.0');
+    expect(screen.getByTestId('relief-focused')).toBe(bursa);
+    expect(map.querySelector('path[data-plate="25"]')!.getAttribute('fill')).not.toBe('transparent');
+    fireEvent.click(screen.getByLabelText('Tüm Türkiye', { selector: '[data-testid="uvmap-focus"] *' }));
+    expect(screen.queryByTestId('uvmap-focus')).not.toBeInTheDocument();
+    expect(map.querySelector('path[data-plate="25"]')!.getAttribute('fill')).toBe('transparent');
+  });
+
+  it('sürükleme tıklama sayılmaz', () => {
+    renderRelief();
+    const bursa = screen.getByTestId('uvmap-relief').querySelector('path[data-plate="16"]')!;
+    fireEvent.pointerDown(bursa, { button: 0, clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(bursa, { clientX: 90, clientY: 70 });
+    fireEvent.pointerUp(bursa, { clientX: 90, clientY: 70 });
+    expect(screen.queryByTestId('uvmap-focus')).not.toBeInTheDocument();
+  });
+
+  it('2D haritada da ile tıklayınca yakınlaşır, boşluğa tıklayınca döner', () => {
+    renderRelief('areas');
+    const zoom = screen.getByTestId('uvmap-flat-zoom');
+    expect(zoom.style.transform).toContain('scale(1)');
+    const paths = zoom.querySelectorAll('path');
+    fireEvent.click(paths[24]); // Erzurum (plaka 25)
+    expect(screen.getByTestId('uvmap-focus')).toHaveTextContent('Erzurum');
+    expect(screen.getByTestId('flat-focused')).toBe(paths[24]);
+    expect(zoom.style.transform).not.toContain('scale(1)');
+    fireEvent.click(zoom.closest('svg')!);
+    expect(screen.queryByTestId('uvmap-focus')).not.toBeInTheDocument();
   });
 });

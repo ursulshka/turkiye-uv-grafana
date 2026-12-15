@@ -7,6 +7,7 @@ import { AssistantPlan, DEFAULT_ASSISTANT_UID, planStartTime } from '../assistan
 import { AssistantBox } from './AssistantBox';
 import { PointInfo, ReliefMap } from './ReliefMap';
 import { CITY_ELEVATION } from '../data/relief';
+import { fitProvince } from '../focus';
 import { MAP_HEIGHT, MAP_WIDTH, PROVINCES, Province } from '../data/provinces';
 import {
   citiesOverThreshold,
@@ -101,8 +102,11 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
   // 5) AI asistanı: cevaptaki il haritada işaretlenir, harita plandaki saate gider
   const assistantUid = data.request?.targets?.[0]?.datasource?.uid ?? DEFAULT_ASSISTANT_UID;
   const [highlightPlate, setHighlightPlate] = useState<number | null>(null);
+  // 6) İle tıklayınca harita o ile yakınlaşır (asistanın cevabındaki il de)
+  const [focusPlate, setFocusPlate] = useState<number | null>(null);
   const onPlan = (plan: AssistantPlan) => {
     setHighlightPlate(plan.plate);
+    setFocusPlate(plan.plate);
     const target = planStartTime(plan, Date.now());
     if (times.includes(target)) {
       setPlaying(false);
@@ -140,6 +144,19 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
   const fontSize = Math.max(6, 9 * scale * 0.9);
 
   const hoverUv = hover ? uvByPlate.get(hover.province.plate) : undefined;
+
+  // 2D haritada yakınlaşma: seçili ilin ortası görünümün ortasına gelir
+  const flatFit = focusPlate !== null ? fitProvince(focusPlate) : null;
+  const flatK = flatFit?.k ?? 1;
+  const flatTransform = flatFit
+    ? `translate(${MAP_WIDTH / 2 - flatFit.cx * flatK}px, ${MAP_HEIGHT / 2 + 12 - flatFit.cy * flatK}px) scale(${flatK})`
+    : 'translate(0px, 0px) scale(1)';
+  const focusProvince = focusPlate !== null ? PROVINCE_BY_PLATE.get(focusPlate) : undefined;
+  const focusUv = focusPlate !== null ? uvByPlate.get(focusPlate) : undefined;
+  const pick = (plate: number) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFocusPlate(plate);
+  };
 
   return (
     <div ref={wrapperRef} className={styles.wrapper} style={{ width, height }} data-testid="uvmap-panel">
@@ -242,110 +259,147 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
       )}
 
       {/* Harita: kabartma (3D) ya da düz */}
-      {relief ? (
-        <ReliefMap
-          theme={theme}
-          uvByPlate={uvByPlate}
-          alertPlates={showAlerts ? alertPlates : new Set<number>()}
-          highlightPlate={highlightPlate}
-          showLabels={options.showLabels}
-          onHover={onReliefHover}
-          onLeave={onReliefLeave}
-        />
-      ) : (
-        <svg
-          className={styles.map}
-          viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-          preserveAspectRatio="xMidYMid meet"
-          onMouseLeave={() => setHover(null)}
-        >
-          <g>
-            {PROVINCES.map((p) => {
-              const uv = uvByPlate.get(p.plate);
-              const fill = showAreas && uv !== undefined ? uvCategory(uv).color : noValueFill;
-              return (
-                <path
-                  key={p.plate}
-                  d={p.d}
-                  fill={fill}
-                  fillOpacity={showAreas && uv !== undefined ? 0.75 : 1}
-                  stroke={theme.colors.background.primary}
-                  strokeWidth={0.8}
-                  onMouseMove={onMove(p)}
-                  className={styles.province}
-                />
-              );
-            })}
-          </g>
-          {showPoints && (
-            <g>
-              {PROVINCES.map((p) => {
-                const uv = uvByPlate.get(p.plate);
-                return (
-                  <circle
-                    key={p.plate}
-                    cx={p.x}
-                    cy={p.y}
-                    r={pointR}
-                    fill={uv !== undefined ? uvCategory(uv).color : noValueFill}
-                    stroke={theme.colors.text.primary}
-                    strokeOpacity={alertPlates.has(p.plate) ? 1 : 0.6}
-                    strokeWidth={alertPlates.has(p.plate) ? 2 : 0.8}
-                    onMouseMove={onMove(p)}
-                  />
-                );
-              })}
-            </g>
-          )}
-          {highlightPlate !== null && (
-            <g pointerEvents="none" data-testid="uvmap-highlight">
-              {PROVINCES.filter((p) => p.plate === highlightPlate).map((p) => (
-                <g key={p.plate}>
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={pointR + 5}
-                    fill="none"
-                    stroke={theme.colors.primary.main}
-                    strokeWidth={3}
-                  />
-                  {!options.showLabels && (
+      <div className={styles.mapArea}>
+        {relief ? (
+          <ReliefMap
+            theme={theme}
+            uvByPlate={uvByPlate}
+            alertPlates={showAlerts ? alertPlates : new Set<number>()}
+            highlightPlate={highlightPlate}
+            showLabels={options.showLabels}
+            focusPlate={focusPlate}
+            onFocus={setFocusPlate}
+            onHover={onReliefHover}
+            onLeave={onReliefLeave}
+          />
+        ) : (
+          <svg
+            className={styles.map}
+            viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+            preserveAspectRatio="xMidYMid meet"
+            onMouseLeave={() => setHover(null)}
+            onClick={() => setFocusPlate(null)}
+          >
+            <g className={styles.zoomLayer} style={{ transform: flatTransform }} data-testid="uvmap-flat-zoom">
+              <g>
+                {PROVINCES.map((p) => {
+                  const uv = uvByPlate.get(p.plate);
+                  const fill = showAreas && uv !== undefined ? uvCategory(uv).color : noValueFill;
+                  const focused = focusPlate === p.plate;
+                  const dimmed = focusPlate !== null && !focused;
+                  return (
+                    <path
+                      key={p.plate}
+                      d={p.d}
+                      fill={fill}
+                      fillOpacity={(showAreas && uv !== undefined ? 0.75 : 1) * (dimmed ? 0.45 : 1)}
+                      stroke={focused ? theme.colors.text.primary : theme.colors.background.primary}
+                      strokeWidth={focused ? 2.2 : 0.8}
+                      vectorEffect="non-scaling-stroke"
+                      onMouseMove={onMove(p)}
+                      onClick={pick(p.plate)}
+                      data-testid={focused ? 'flat-focused' : undefined}
+                      className={styles.province}
+                    />
+                  );
+                })}
+              </g>
+              {showPoints && (
+                <g>
+                  {PROVINCES.map((p) => {
+                    const uv = uvByPlate.get(p.plate);
+                    return (
+                      <circle
+                        key={p.plate}
+                        cx={p.x}
+                        cy={p.y}
+                        r={pointR / Math.sqrt(flatK)}
+                        fill={uv !== undefined ? uvCategory(uv).color : noValueFill}
+                        stroke={theme.colors.text.primary}
+                        strokeOpacity={alertPlates.has(p.plate) ? 1 : 0.6}
+                        strokeWidth={alertPlates.has(p.plate) ? 2 : 0.8}
+                        vectorEffect="non-scaling-stroke"
+                        onMouseMove={onMove(p)}
+                        onClick={pick(p.plate)}
+                      />
+                    );
+                  })}
+                </g>
+              )}
+              {highlightPlate !== null && (
+                <g pointerEvents="none" data-testid="uvmap-highlight">
+                  {PROVINCES.filter((p) => p.plate === highlightPlate).map((p) => (
+                    <g key={p.plate}>
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={(pointR + 5) / Math.sqrt(flatK)}
+                        fill="none"
+                        stroke={theme.colors.primary.main}
+                        strokeWidth={3}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                      {!options.showLabels && (
+                        <text
+                          x={p.x}
+                          y={p.y - (pointR + 8) / Math.sqrt(flatK)}
+                          fontSize={(fontSize * 1.3) / Math.sqrt(flatK)}
+                          fontWeight="bold"
+                          textAnchor="middle"
+                          fill={theme.colors.text.primary}
+                          stroke={theme.colors.background.primary}
+                          strokeWidth={3 / Math.sqrt(flatK)}
+                          paintOrder="stroke"
+                        >
+                          {p.name}
+                        </text>
+                      )}
+                    </g>
+                  ))}
+                </g>
+              )}
+              {(options.showLabels || flatK >= 2) && (
+                <g pointerEvents="none">
+                  {PROVINCES.map((p) => (
                     <text
+                      key={p.plate}
                       x={p.x}
-                      y={p.y - pointR - 8}
-                      fontSize={fontSize * 1.3}
-                      fontWeight="bold"
+                      y={p.y - (pointR + 2) / Math.sqrt(flatK)}
+                      fontSize={fontSize / Math.sqrt(flatK)}
                       textAnchor="middle"
                       fill={theme.colors.text.primary}
-                      stroke={theme.colors.background.primary}
-                      strokeWidth={3}
-                      paintOrder="stroke"
                     >
                       {p.name}
                     </text>
-                  )}
+                  ))}
                 </g>
-              ))}
+              )}
             </g>
-          )}
-          {options.showLabels && (
-            <g pointerEvents="none">
-              {PROVINCES.map((p) => (
-                <text
-                  key={p.plate}
-                  x={p.x}
-                  y={p.y - pointR - 2}
-                  fontSize={fontSize}
-                  textAnchor="middle"
-                  fill={theme.colors.text.primary}
-                >
-                  {p.name}
-                </text>
-              ))}
-            </g>
-          )}
-        </svg>
-      )}
+          </svg>
+        )}
+
+        {/* Seçili il kartı: tıklanan ilin adı ve UV'si, × ile tüm Türkiye'ye dönülür */}
+        {focusProvince && (
+          <div className={styles.focusCard} data-testid="uvmap-focus">
+            <span>
+              📍 <strong>{focusProvince.name}</strong>
+            </span>
+            {focusUv !== undefined ? (
+              <span>
+                UV <strong>{focusUv.toFixed(1)}</strong>{' '}
+                <span className={styles.chip} style={{ background: uvCategory(focusUv).color }} />{' '}
+                {uvCategory(focusUv).label}
+              </span>
+            ) : (
+              <span className={styles.muted}>veri yok</span>
+            )}
+            {CITY_ELEVATION[focusProvince.plate] !== undefined && (
+              <span className={styles.muted}>merkez {fmtM(CITY_ELEVATION[focusProvince.plate])}</span>
+            )}
+            <IconButton name="times" size="sm" tooltip="Tüm Türkiye" onClick={() => setFocusPlate(null)} />
+          </div>
+        )}
+      </div>
 
       {/* Fareyle üzerine gelince açılan bilgi kutusu */}
       {hover && (
@@ -446,13 +500,43 @@ const getStyles = (theme: GrafanaTheme2) => ({
     background: ${theme.colors.background.secondary};
     line-height: 1.5;
   `,
+  mapArea: css`
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  `,
   map: css`
     flex: 1;
     min-height: 0;
     width: 100%;
   `,
+  zoomLayer: css`
+    transform-origin: 0 0;
+    transition: transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  `,
+  focusCard: css`
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: ${theme.spacing(1)};
+    padding: ${theme.spacing(0.25, 0.5, 0.25, 1)};
+    background: ${theme.colors.background.primary};
+    border: 1px solid ${theme.colors.border.medium};
+    border-radius: ${theme.shape.radius.pill};
+    box-shadow: ${theme.shadows.z2};
+    white-space: nowrap;
+    z-index: 1;
+  `,
   province: css`
-    transition: fill 0.4s ease;
+    cursor: pointer;
+    transition:
+      fill 0.4s ease,
+      fill-opacity 0.4s ease;
     &:hover {
       stroke: ${theme.colors.text.primary};
       stroke-width: 1.5;

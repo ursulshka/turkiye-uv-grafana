@@ -3,6 +3,7 @@ import { GrafanaTheme2 } from '@grafana/data';
 import { IconButton } from '@grafana/ui';
 import { MAP_HEIGHT, MAP_WIDTH, PROVINCES } from '../data/provinces';
 import { CITY_ELEVATION } from '../data/relief';
+import { fitProvince } from '../focus';
 import {
   buildWeights,
   CityPoint,
@@ -33,6 +34,9 @@ interface Props {
   alertPlates: Set<number>;
   highlightPlate: number | null;
   showLabels: boolean;
+  /** Tıklanıp yakınlaşılan il (null = tüm Türkiye) */
+  focusPlate: number | null;
+  onFocus: (plate: number | null) => void;
   onHover: (plate: number, e: React.MouseEvent, point?: PointInfo) => void;
   onLeave: () => void;
 }
@@ -84,6 +88,8 @@ export const ReliefMap: React.FC<Props> = ({
   alertPlates,
   highlightPlate,
   showLabels,
+  focusPlate,
+  onFocus,
   onHover,
   onLeave,
 }) => {
@@ -94,9 +100,13 @@ export const ReliefMap: React.FC<Props> = ({
   const [assets, setAssets] = useState<Awaited<ReturnType<typeof loadAssets>> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fieldRef = useRef<Float32Array | null>(null);
-  const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean; plate: number | null } | null>(
+    null
+  );
   const [hoverPlate, setHoverPlate] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
+  // İle tıklayınca harita oraya yumuşakça kayar; elle gezinirken animasyon kapalı
+  const [animate, setAnimate] = useState(false);
 
   // Panel boyutunu izle
   useLayoutEffect(() => {
@@ -168,11 +178,11 @@ export const ReliefMap: React.FC<Props> = ({
   const clamp = useCallback(
     (v: View): View => {
       const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.k));
-      // Harita panelin dışına tamamen kaçmasın
-      const minTx = box.w - (base.left + base.w * k) - base.w * 0.25;
-      const maxTx = -base.left + base.w * 0.25;
-      const minTy = box.h - (base.top + base.h * k) - base.h * 0.25;
-      const maxTy = -base.top + base.h * 0.25;
+      // Harita panelin dışına kaçmasın: kenarı en fazla panelin ortasına kadar gelebilir
+      const minTx = box.w / 2 - (base.left + base.w * k);
+      const maxTx = box.w / 2 - base.left;
+      const minTy = box.h / 2 - (base.top + base.h * k);
+      const maxTy = box.h / 2 - base.top;
       return {
         k,
         tx: k === 1 ? 0 : Math.min(maxTx, Math.max(minTx, v.tx)),
@@ -197,6 +207,37 @@ export const ReliefMap: React.FC<Props> = ({
     [base, clamp]
   );
 
+  // Tıklanan ile yakınlaş (ilin sınırları panelin ~%70'ini kaplar); seçim kalkınca tüm Türkiye'ye dön.
+  // Seçilen il ya da panel boyutu değişince görünüm render sırasında bir kez ayarlanır (efekt gerekmez).
+  const [fitted, setFitted] = useState<{ plate: number | null; w: number; h: number }>({
+    plate: null,
+    w: 0,
+    h: 0,
+  });
+  if (base.w > 0 && (fitted.plate !== focusPlate || fitted.w !== box.w || fitted.h !== box.h)) {
+    setFitted({ plate: focusPlate, w: box.w, h: box.h });
+    if (focusPlate === null) {
+      if (fitted.plate !== null) {
+        setAnimate(true);
+        setView({ k: 1, tx: 0, ty: 0 });
+      }
+    } else {
+      const s = base.w / MAP_WIDTH;
+      const fit = fitProvince(focusPlate, box.w / s, box.h / s, MAX_ZOOM * 0.67);
+      if (fit) {
+        setAnimate(true);
+        setView(
+          clamp({
+            k: fit.k,
+            tx: box.w / 2 - base.left - fit.cx * s * fit.k,
+            // üstteki il kartına yer kalsın diye biraz aşağıda ortala
+            ty: (box.h + 28) / 2 - base.top - fit.cy * s * fit.k,
+          })
+        );
+      }
+    }
+  }
+
   // Fare tekerleği: sayfanın kaymasını engelleyip yakınlaştır (pasif olmayan dinleyici gerekir)
   useEffect(() => {
     const el = boxRef.current;
@@ -205,6 +246,7 @@ export const ReliefMap: React.FC<Props> = ({
     }
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      setAnimate(false);
       const r = el.getBoundingClientRect();
       zoomAt(Math.pow(1.0018, -e.deltaY), e.clientX - r.left, e.clientY - r.top);
     };
@@ -237,10 +279,12 @@ export const ReliefMap: React.FC<Props> = ({
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0) {
+    if (e.button > 0) {
       return;
     }
-    drag.current = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
+    const plate = Number((e.target as Element).getAttribute?.('data-plate'));
+    drag.current = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false, plate: plate || null };
+    setAnimate(false);
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -258,8 +302,17 @@ export const ReliefMap: React.FC<Props> = ({
     setView((v) => clamp({ k: v.k, tx: d.tx + dx, ty: d.ty + dy }));
   };
   const onPointerUp = () => {
+    const d = drag.current;
     drag.current = null;
     setDragging(false);
+    // Sürüklemeden bırakıldıysa tıklamadır: ile yakınlaş, denize/dışarıya tıklayınca tüm Türkiye'ye dön
+    if (d && !d.moved) {
+      if (d.plate !== null) {
+        onFocus(d.plate);
+      } else if (focusPlate !== null) {
+        onFocus(null);
+      }
+    }
   };
 
   const k = view.k;
@@ -282,10 +335,9 @@ export const ReliefMap: React.FC<Props> = ({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      onDoubleClick={(e) => {
-        const r = boxRef.current!.getBoundingClientRect();
-        zoomAt(2, e.clientX - r.left, e.clientY - r.top);
+      onPointerCancel={() => {
+        drag.current = null;
+        setDragging(false);
       }}
       onMouseLeave={() => {
         setHoverPlate(null);
@@ -308,6 +360,7 @@ export const ReliefMap: React.FC<Props> = ({
           height: base.h,
           transformOrigin: '0 0',
           transform: `translate(${view.tx}px, ${view.ty}px) scale(${k})`,
+          transition: animate ? 'transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
           filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.45))',
         }}
       >
@@ -325,13 +378,19 @@ export const ReliefMap: React.FC<Props> = ({
           {PROVINCES.map((p) => {
             const alert = alertPlates.has(p.plate);
             const hovered = hoverPlate === p.plate;
+            const focused = focusPlate === p.plate;
+            // Bir il seçiliyken diğerleri hafifçe kararır
+            const dimmed = focusPlate !== null && !focused && !hovered;
             return (
               <path
                 key={p.plate}
                 d={p.d}
-                fill="transparent"
-                stroke={hovered ? '#ffffff' : alert ? theme.colors.text.primary : border}
-                strokeWidth={hovered ? 2 : alert ? 1.4 : 0.7}
+                data-plate={p.plate}
+                data-testid={focused ? 'relief-focused' : undefined}
+                fill={dimmed ? 'rgba(10,12,20,0.42)' : 'transparent'}
+                stroke={focused || hovered ? '#ffffff' : alert ? theme.colors.text.primary : border}
+                strokeWidth={focused ? 2.6 : hovered ? 2 : alert ? 1.4 : 0.7}
+                style={{ transition: 'fill 0.4s ease', cursor: 'pointer' }}
                 vectorEffect="non-scaling-stroke"
                 pointerEvents="all"
                 onMouseMove={(e) => {
@@ -410,11 +469,32 @@ export const ReliefMap: React.FC<Props> = ({
           padding: 2,
         }}
         onPointerDown={(e) => e.stopPropagation()}
-        onDoubleClick={(e) => e.stopPropagation()}
       >
-        <IconButton name="plus" tooltip="Yakınlaştır" onClick={() => zoomAt(1.6, box.w / 2, box.h / 2)} />
-        <IconButton name="minus" tooltip="Uzaklaştır" onClick={() => zoomAt(1 / 1.6, box.w / 2, box.h / 2)} />
-        <IconButton name="expand-arrows" tooltip="Tüm Türkiye" onClick={() => setView({ k: 1, tx: 0, ty: 0 })} />
+        <IconButton
+          name="plus"
+          tooltip="Yakınlaştır"
+          onClick={() => {
+            setAnimate(true);
+            zoomAt(1.6, box.w / 2, box.h / 2);
+          }}
+        />
+        <IconButton
+          name="minus"
+          tooltip="Uzaklaştır"
+          onClick={() => {
+            setAnimate(true);
+            zoomAt(1 / 1.6, box.w / 2, box.h / 2);
+          }}
+        />
+        <IconButton
+          name="expand-arrows"
+          tooltip="Tüm Türkiye"
+          onClick={() => {
+            setAnimate(true);
+            setView({ k: 1, tx: 0, ty: 0 });
+            onFocus(null);
+          }}
+        />
       </div>
       {k > 1.05 && (
         <div

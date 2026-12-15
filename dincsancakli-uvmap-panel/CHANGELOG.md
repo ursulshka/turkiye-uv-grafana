@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.3
+
+- Bir ile tıklayınca harita o ile yumuşakça yakınlaşır, diğer iller kararır; üstte ilin adı, UV'si ve merkez rakımı çıkar (2D ve 3D)
+- Asistanın cevabındaki il de otomatik olarak büyütülür
+- Denize ya da × düğmesine tıklayınca tüm Türkiye'ye dönülür (çift tıkla yakınlaştırma kaldırıldı, yerini il tıklaması aldı)
+
 ## 1.2.2
 
 - AI cevap kartında yer adı: "Uludağ (Bursa) · yarın · 12:00–15:00"
