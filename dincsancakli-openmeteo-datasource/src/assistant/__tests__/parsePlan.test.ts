@@ -46,4 +46,23 @@ describe('parsePlan', () => {
   it('rejects impossible hours', () => {
     expect(parsePlan('Antalya 25-30 arası')).toEqual({ ok: false, reason: 'bad_hours' });
   });
+
+  it("understands 'Kars'tayım' (suffix after a voiceless consonant)", () => {
+    const r = parsePlan("Bugün gece 21-23 arası Kars'tayım");
+    expect(r.ok && r.plan.city).toBe('Kars');
+  });
+
+  it.each([
+    "Haftaya Çarşamba İzmir'de UV ne olur?",
+    "Önümüzdeki hafta Antalya'ya gideceğim",
+    "Cuma günü Ankara'dayım",
+    "3 gün sonra Bursa'da olacağım",
+  ])('refuses unsupported day references instead of answering for today: %s', (q) => {
+    expect(parsePlan(q)).toEqual({ ok: false, reason: 'bad_day' });
+  });
+
+  it('a supported day word wins over a weekday mention', () => {
+    const r = parsePlan("Yarın Antalya'dayım, cuma değil");
+    expect(r.ok && r.plan.dayOffset).toBe(1);
+  });
 });

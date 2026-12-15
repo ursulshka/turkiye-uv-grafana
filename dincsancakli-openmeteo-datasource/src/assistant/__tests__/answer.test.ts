@@ -1,5 +1,5 @@
 import { buildFacts, hourPoints, istanbulDate } from '../facts';
-import { templateAnswer, verifyAnswer } from '../answer';
+import { templateAnswer, verifyAnswer, verifyNumbers } from '../answer';
 import { fakeLocations } from '../../test-utils/fixtures';
 import { CITIES } from '../../shared/cities';
 import { MEDICAL_DISCLAIMER } from '../../shared/uv';
@@ -79,5 +79,39 @@ describe('verifyAnswer (hallucination check)', () => {
   });
   it('accepts text with no numbers', () => {
     expect(verifyAnswer('Güneş kremi ve şapka önerilir.', facts).ok).toBe(true);
+  });
+});
+
+describe('verifyAnswer (claims, not only numbers)', () => {
+  const f = buildFacts(plan(), points, NOW); // Antalya, yarın 12-15: UV 2.3-4.5, peak 12:00, Orta, low from 15:00
+  const good = 'Antalya, yarın 12:00-15:00 arası UV 2,3 ile 4,5 arasında, kategori Orta. En yüksek değer 12:00\'de, UV\'nin düşük olacağı saat 15:00.';
+
+  it('accepts a faithful answer and the template', () => {
+    expect(verifyAnswer(good, f)).toEqual({ ok: true, unverified: [] });
+    expect(verifyAnswer(templateAnswer(f), f).ok).toBe(true);
+  });
+
+  it.each([
+    ['wrong peak hour (an hour that exists in the window)', good.replace("12:00'de", "14:00'te"), 'en yüksek saat 14:00'],
+    ['wrong low-risk hour', good.replace('saat 15:00', 'saat 13:00'), 'düşük UV saati 13:00'],
+    ['wrong category', good.replace('kategori Orta', 'kategori Yüksek'), 'kategori "yüksek"'],
+    ['another province', good.replace('Antalya', 'İzmir'), 'il İzmir'],
+    ['another day', good.replace('yarın', 'bugün'), 'gün "bugün"'],
+    ['range with an existing value as the maximum', good.replace('2,3 ile 4,5', '2,3 ile 3'), 'UV aralığı 2,3–3'],
+    ['SPF value', good + ' SPF 30 kullanın.', 'SPF değeri'],
+    ['burn time', good + ' Yaklaşık 20 dakikada yanabilirsiniz.', 'dakika / yanma süresi'],
+  ])('rejects %s', (_name, text, flag) => {
+    const v = verifyAnswer(text, f);
+    expect(v.ok).toBe(false);
+    expect(v.unverified).toContain(flag);
+  });
+
+  it('the old number-only check misses the claim errors (why the full verifier exists)', () => {
+    expect(verifyNumbers(good.replace('kategori Orta', 'kategori Yüksek'), f).ok).toBe(true);
+    expect(verifyNumbers(good.replace('Antalya', 'İzmir'), f).ok).toBe(true);
+  });
+
+  it('does not treat "en yüksek" as a category', () => {
+    expect(verifyAnswer('Antalya, yarın UV 2,3 ile 4,5 arasında, kategori Orta. En yüksek değer 12:00.', f).ok).toBe(true);
   });
 });

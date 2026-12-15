@@ -18,8 +18,7 @@ import { MEDICAL_DISCLAIMER } from './shared/uv';
 import { parsePlan } from './assistant/parsePlan';
 import { buildFacts, hourPoints } from './assistant/facts';
 import {
-  BAD_HOURS_TEXT,
-  NOT_UNDERSTOOD_TEXT,
+  parseFailureText,
   buildMessages,
   cleanLlmText,
   templateAnswer,
@@ -30,6 +29,9 @@ interface CacheEntry {
   at: number;
   promise: Promise<OpenMeteoLocation[]>;
 }
+
+/** Reasoning models spend hidden tokens before the visible answer; 1500 gave empty answers in about half of our experiment calls. */
+export const LLM_MAX_TOKENS = 4000;
 
 export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> implements AssistantApi {
   private readonly baseUrl: string;
@@ -117,7 +119,7 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
       return {
         ...base,
         status: 'not_understood',
-        answer: parsed.reason === 'bad_hours' ? BAD_HOURS_TEXT : NOT_UNDERSTOOD_TEXT,
+        answer: parseFailureText(parsed.reason),
       };
     }
     const { plan } = parsed;
@@ -163,7 +165,7 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
       getBackendSrv().fetch<{ choices?: Array<{ message?: { content?: string } }> }>({
         url: `${this.baseUrl}/ai/chat/completions`,
         method: 'POST',
-        data: { model: this.aiModel, messages, temperature: 0, max_tokens: 1500 },
+        data: { model: this.aiModel, messages, temperature: 0, max_tokens: LLM_MAX_TOKENS },
         showErrorAlert: false,
       })
     );

@@ -23,6 +23,7 @@ export default defineConfig([
       '**/lib-cov',
       '**/coverage',
       '**/dist/',
+      'experiment/',
       '**/artifacts/',
       '**/work/',
       '**/ci/',
