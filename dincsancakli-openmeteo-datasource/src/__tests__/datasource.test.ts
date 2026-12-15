@@ -1,3 +1,4 @@
+import { lastValueFrom } from 'rxjs';
 import { DataQueryRequest, DataSourceInstanceSettings } from '@grafana/data';
 import { CITIES } from '../shared/cities';
 import { DataSource } from '../datasource';
@@ -11,8 +12,17 @@ class TestableDataSource extends DataSource {
     throw new Error('no handler');
   };
   constructor(settings: Partial<DataSourceInstanceSettings<UvDataSourceOptions>> = {}) {
-    super({ url: '/proxy', jsonData: { cacheMinutes: 15 }, ...settings } as DataSourceInstanceSettings<UvDataSourceOptions>);
+    super({
+      url: '/proxy',
+      jsonData: { cacheMinutes: 15 },
+      ...settings,
+    } as DataSourceInstanceSettings<UvDataSourceOptions>);
     this.now = () => this.clock;
+  }
+  /** Fake dashboard variable substitution: $city -> variables.city */
+  vars: Record<string, string> = {};
+  protected interpolate(text: string | undefined) {
+    return text?.replace(/\$\{?(\w+)\}?/g, (_, name: string) => this.vars[name] ?? '');
   }
   protected async get(path: string) {
     this.calls.push(path);
@@ -20,7 +30,7 @@ class TestableDataSource extends DataSource {
   }
 }
 
-const request = (targets: UvQuery[]) => ({ targets } as unknown as DataQueryRequest<UvQuery>);
+const request = (targets: UvQuery[]) => ({ targets }) as unknown as DataQueryRequest<UvQuery>;
 const respondFor = (path: string) => {
   const url = new URL(`https://x${path}`);
   const n = url.searchParams.get('latitude')!.split(',').length;
@@ -83,7 +93,11 @@ describe('DataSource.query', () => {
 describe('DataSource.testDatasource', () => {
   it('reports success with a sample size', async () => {
     const ds = new TestableDataSource();
-    ds.handler = () => fakeLocations(CITIES.filter((c) => c.plate === 34), 1);
+    ds.handler = () =>
+      fakeLocations(
+        CITIES.filter((c) => c.plate === 34),
+        1
+      );
     const res = await ds.testDatasource();
     expect(res.status).toBe('success');
     expect(res.message).toMatch(/24/);
@@ -184,5 +198,53 @@ describe('DataSource.askAssistant', () => {
     const res = await ds.askAssistant(Q);
     expect(res.status).toBe('error');
     expect(res.answer).toMatch(/ulaşılamıyor/);
+  });
+});
+
+describe('dashboard variables', () => {
+  it('metricFindQuery returns the 81 provinces (name -> plate)', async () => {
+    const ds = new TestableDataSource();
+    const values = await ds.metricFindQuery('cities');
+    expect(values).toHaveLength(81);
+    expect(values[6]).toEqual({ text: 'Antalya', value: '7' });
+    expect(await ds.metricFindQuery({ query: '' })).toHaveLength(81);
+  });
+
+  it('rejects an unknown variable query with a readable message', async () => {
+    const ds = new TestableDataSource();
+    await expect(ds.metricFindQuery('ilceler')).rejects.toThrow(/cities/);
+  });
+
+  it('substitutes $city in the cities field before resolving provinces (single and multi value)', async () => {
+    const ds = new TestableDataSource();
+    ds.handler = respondFor;
+    ds.vars = { city: '7' };
+    const res = await ds.query(request([{ refId: 'A', cities: '$city', mode: 'hourly' }]));
+    expect(res.data[0].length).toBe(48);
+    expect(res.data[0].fields.find((f: { name: string }) => f.name === 'city').values[0]).toBe('Antalya');
+    ds.vars = { city: '34,6' };
+    const two = await ds.query(request([{ refId: 'A', cities: '${city}', mode: 'hourly' }]));
+    expect(two.data[0].length).toBe(96);
+  });
+
+  it('still reports an unknown city after substitution', async () => {
+    const ds = new TestableDataSource();
+    ds.vars = { city: 'Atlantis' };
+    await expect(ds.query(request([{ refId: 'A', cities: '$city' }]))).rejects.toThrow(/Atlantis/);
+  });
+});
+
+describe('variable support (Grafana 13)', () => {
+  it('declares custom variable support whose query returns the 81 provinces', async () => {
+    const ds = new TestableDataSource({ url: '/api/proxy', jsonData: {} } as never);
+    expect(ds.variables).toBeDefined();
+    const support = ds.variables as unknown as {
+      query: (r: unknown) => import('rxjs').Observable<{ data: Array<{ text: string; value: string }> }>;
+    };
+    for (const target of [{ refId: 'variable', query: 'cities' }, 'cities', undefined]) {
+      const res = await lastValueFrom(support.query({ targets: [target] }));
+      expect(res.data).toHaveLength(81);
+      expect(res.data.find((c) => c.text === 'Antalya')?.value).toBe('7');
+    }
   });
 });

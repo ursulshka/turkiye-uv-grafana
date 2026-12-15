@@ -18,7 +18,8 @@ export function QueryEditor({ query, onChange, onRunQuery }: Props) {
   const mode = query.mode ?? 'both';
   const days = query.forecastDays ?? 2;
   const citiesText = query.cities ?? '';
-  const { unknown } = resolveCities(citiesText);
+  // names containing a dashboard variable ($city, ${city}, [[city]]) are resolved at query time
+  const unknown = resolveCities(citiesText).unknown.filter((u) => !/[$[]/.test(u));
 
   const update = (patch: Partial<UvQuery>) => {
     onChange({ ...query, ...patch });
@@ -57,10 +58,10 @@ export function QueryEditor({ query, onChange, onRunQuery }: Props) {
         grow
         invalid={unknown.length > 0}
         error={unknown.length > 0 ? `Tanınmayan: ${unknown.join(', ')}` : undefined}
-        tooltip="Virgülle ayrılmış plaka kodu veya şehir adı. Boş bırakılırsa 81 ilin tamamı gelir."
+        tooltip="Virgülle ayrılmış plaka kodu veya şehir adı; pano değişkeni de olur: $city. Boş bırakılırsa 81 ilin tamamı gelir."
       >
         <Input
-          placeholder="Boş = 81 il. Örn: 34, Ankara, 7"
+          placeholder="Boş = 81 il. Örn: 34, Ankara, 7 veya $city"
           value={citiesText}
           onChange={(e: ChangeEvent<HTMLInputElement>) => update({ cities: e.target.value })}
         />

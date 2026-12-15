@@ -1,0 +1,126 @@
+{
+  "uid": "turkiye-uv-il-egrisi",
+  "title": "Türkiye UV: il seçerek saatlik eğri",
+  "tags": [
+    "uv",
+    "mis233"
+  ],
+  "timezone": "Europe/Istanbul",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15m",
+  "editable": true,
+  "time": {
+    "from": "now/d",
+    "to": "now/d+3d"
+  },
+  "links": [
+    {
+      "title": "Türkiye UV Haritası",
+      "type": "link",
+      "url": "/d/turkiye-uv-asistani",
+      "icon": "external link",
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "city",
+        "label": "İl",
+        "type": "query",
+        "datasource": {
+          "type": "dincsancakli-openmeteo-datasource",
+          "uid": "turkiye-uv"
+        },
+        "query": {
+          "refId": "variable",
+          "query": "cities"
+        },
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "sort": 1,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "Antalya",
+          "value": "7"
+        },
+        "definition": "cities"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "dincsancakli-uvtrend-panel",
+      "title": "Saatlik UV tahmini: $city",
+      "datasource": {
+        "type": "dincsancakli-openmeteo-datasource",
+        "uid": "turkiye-uv"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "dincsancakli-openmeteo-datasource",
+            "uid": "turkiye-uv"
+          },
+          "mode": "hourly",
+          "forecastDays": 3,
+          "cities": "$city"
+        }
+      ],
+      "options": {
+        "city": "",
+        "showBands": true,
+        "showClearSky": true,
+        "showNow": true,
+        "showPeaks": true
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Günlük en yüksek UV: $city",
+      "datasource": {
+        "type": "dincsancakli-openmeteo-datasource",
+        "uid": "turkiye-uv"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "dincsancakli-openmeteo-datasource",
+            "uid": "turkiye-uv"
+          },
+          "mode": "daily",
+          "forecastDays": 3,
+          "cities": "$city"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}

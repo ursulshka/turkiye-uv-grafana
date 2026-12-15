@@ -1,6 +1,7 @@
-# Starts Grafana with BOTH plugins (map panel + Open-Meteo data source) mounted from their dist/ folders.
+# Starts Grafana with ALL THREE plugins (map panel, hourly-curve panel, Open-Meteo data source) mounted from their dist/ folders.
 #   (1) cd dincsancakli-uvmap-panel && npm install && npm run build
-#   (2) cd dincsancakli-openmeteo-datasource && npm install && npm run build
+#   (2) cd dincsancakli-uvtrend-panel && npm install && npm run build
+#   (2b) cd dincsancakli-openmeteo-datasource && npm install && npm run build
 #   (3) docker compose up      (in the repo root)
 # then open http://localhost:3000  (anonymous admin, development only)
 services:
@@ -10,7 +11,7 @@ services:
     ports:
       - '3000:3000'
     environment:
-      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: dincsancakli-openmeteo-datasource,dincsancakli-uvmap-panel
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: dincsancakli-openmeteo-datasource,dincsancakli-uvmap-panel,dincsancakli-uvtrend-panel
       GF_AUTH_ANONYMOUS_ENABLED: 'true'
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
       GF_AUTH_DISABLE_LOGIN_FORM: 'true'
@@ -23,4 +24,5 @@ services:
     volumes:
       - ./dincsancakli-openmeteo-datasource/dist:/var/lib/grafana/plugins/dincsancakli-openmeteo-datasource
       - ./dincsancakli-uvmap-panel/dist:/var/lib/grafana/plugins/dincsancakli-uvmap-panel
+      - ./dincsancakli-uvtrend-panel/dist:/var/lib/grafana/plugins/dincsancakli-uvtrend-panel
       - ./provisioning:/etc/grafana/provisioning

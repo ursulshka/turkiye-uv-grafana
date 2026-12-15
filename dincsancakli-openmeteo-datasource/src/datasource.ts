@@ -1,29 +1,33 @@
-import { getBackendSrv } from '@grafana/runtime';
+import { getBackendSrv, getTemplateSrv } from '@grafana/runtime';
 import {
   CoreApp,
   DataQueryRequest,
   DataQueryResponse,
   DataSourceApi,
   DataSourceInstanceSettings,
+  MetricFindValue,
+  ScopedVars,
   TestDataSourceResponse,
 } from '@grafana/data';
 import { lastValueFrom } from 'rxjs';
 
 import { CITIES, resolveCities } from './shared/cities';
 import { UvDataSourceOptions, UvQuery, DEFAULT_CACHE_MINUTES, DEFAULT_QUERY, OpenMeteoLocation } from './types';
-import { MAX_LOCATIONS_PER_REQUEST, UvDataError, buildForecastPath, chunk, clampForecastDays, describeError } from './openmeteo';
+import {
+  MAX_LOCATIONS_PER_REQUEST,
+  UvDataError,
+  buildForecastPath,
+  chunk,
+  clampForecastDays,
+  describeError,
+} from './openmeteo';
 import { buildFrames, mergeFrames, normalizeLocations } from './transform';
 import { AssistantApi, AssistantResponse } from './shared/assistant';
 import { MEDICAL_DISCLAIMER } from './shared/uv';
+import { UvVariableSupport } from './variables';
 import { parsePlan } from './assistant/parsePlan';
 import { buildFacts, hourPoints } from './assistant/facts';
-import {
-  parseFailureText,
-  buildMessages,
-  cleanLlmText,
-  templateAnswer,
-  verifyAnswer,
-} from './assistant/answer';
+import { parseFailureText, buildMessages, cleanLlmText, templateAnswer, verifyAnswer } from './assistant/answer';
 
 interface CacheEntry {
   at: number;
@@ -49,6 +53,7 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
     this.cacheMs = (Number.isFinite(minutes) ? Number(minutes) : DEFAULT_CACHE_MINUTES) * 60_000;
     this.aiModel = instanceSettings.jsonData?.aiModel ?? '';
     this.aiConfigured = Boolean(instanceSettings.jsonData?.aiBaseUrl && this.aiModel);
+    this.variables = new UvVariableSupport(this);
   }
 
   getDefaultQuery(_: CoreApp): Partial<UvQuery> {
@@ -63,13 +68,41 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
     const data = [];
     for (const target of options.targets.filter((t) => this.filterQuery(t))) {
       try {
-        data.push(...(await this.runTarget(target)));
+        data.push(...(await this.runTarget(this.applyTemplateVariables(target, options.scopedVars))));
       } catch (err) {
         // Surface a readable message in the panel's error indicator instead of a raw HTTP error.
         throw new UvDataError(describeError(err));
       }
     }
     return { data };
+  }
+
+  /**
+   * Dashboard variables: the "Şehirler" field may contain $city / ${city} (single or multi-value; several values
+   * are joined with commas, which is exactly what the field already accepts).
+   */
+  applyTemplateVariables(query: UvQuery, scopedVars?: ScopedVars): UvQuery {
+    return { ...query, cities: this.interpolate(query.cities, scopedVars) };
+  }
+
+  protected interpolate(text: string | undefined, scopedVars?: ScopedVars): string | undefined {
+    if (!text || !/[$[]/.test(text)) {
+      return text;
+    }
+    const srv = getTemplateSrv();
+    return srv ? srv.replace(text, scopedVars, 'csv') : text;
+  }
+
+  /**
+   * Values for dashboard "Query" variables. Query text "cities" (or empty) returns the 81 provinces:
+   * the label is the name, the value is the plate code, so "$city" can be used in the "Şehirler" field.
+   */
+  async metricFindQuery(query: string | { query?: string } | undefined): Promise<MetricFindValue[]> {
+    const text = (typeof query === 'string' ? query : (query?.query ?? '')).trim().toLocaleLowerCase('tr-TR');
+    if (text !== '' && text !== 'cities' && text !== 'iller') {
+      throw new UvDataError('Desteklenen değişken sorgusu: "cities" (81 il).');
+    }
+    return CITIES.map((c) => ({ text: c.name, value: String(c.plate) }));
   }
 
   private async runTarget(target: UvQuery) {
@@ -137,13 +170,26 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
       return { ...base, status: 'no_data', plan, answer: template };
     }
     if (!this.aiConfigured) {
-      return { ...base, status: 'ok', plan, answer: template, llmNote: 'LLM ayarlı değil; veriden üretilen metin gösterildi.' };
+      return {
+        ...base,
+        status: 'ok',
+        plan,
+        answer: template,
+        llmNote: 'LLM ayarlı değil; veriden üretilen metin gösterildi.',
+      };
     }
     try {
       const raw = await this.callLlm(buildMessages(question, facts));
       const check = verifyAnswer(raw, facts);
       if (check.ok) {
-        return { ...base, source: 'llm', status: 'ok', plan, llmRaw: raw, answer: `${cleanLlmText(raw)} ${MEDICAL_DISCLAIMER}` };
+        return {
+          ...base,
+          source: 'llm',
+          status: 'ok',
+          plan,
+          llmRaw: raw,
+          answer: `${cleanLlmText(raw)} ${MEDICAL_DISCLAIMER}`,
+        };
       }
       return {
         ...base,
@@ -184,7 +230,10 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
       if (hours === 0) {
         return { status: 'error', message: 'Open-Meteo yanıt verdi ama saatlik UV verisi boş geldi.' };
       }
-      return { status: 'success', message: `Open-Meteo bağlantısı çalışıyor (İstanbul için ${hours} saatlik UV verisi alındı).` };
+      return {
+        status: 'success',
+        message: `Open-Meteo bağlantısı çalışıyor (İstanbul için ${hours} saatlik UV verisi alındı).`,
+      };
     } catch (err) {
       return { status: 'error', message: describeError(err) };
     }

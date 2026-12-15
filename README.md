@@ -3,12 +3,13 @@
 **Developed by İlkim Dinç & Zeliha Ece Sancaklı** (grup: 2 kişi)
 MIS 233.01 Advanced Web Development · Boğaziçi Üniversitesi · Fall 2026
 
-Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo tahmin verisiyle, DSÖ (WHO) renk skalasıyla bir harita üzerinde gösteren ve "Yarın 12-15 arası Antalya'da olacağım" gibi bir plan cümlesini **veriye dayanarak** cevaplayan, Grafana için iki eklentiden oluşan bir proje:
+Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo tahmin verisiyle, DSÖ (WHO) renk skalasıyla bir harita üzerinde gösteren ve "Yarın 12-15 arası Antalya'da olacağım" gibi bir plan cümlesini **veriye dayanarak** cevaplayan, Grafana için üç eklentiden (iki panel, bir veri kaynağı) oluşan bir proje:
 
 | Klasör | Eklenti | Geliştiren |
 | --- | --- | --- |
 | [`dincsancakli-uvmap-panel`](dincsancakli-uvmap-panel) | **Panel:** 81 il haritası, DSÖ renkleri, zaman kaydırıcısı, tooltip, gezinilebilir kabartma (3D) harita, rakıma göre nokta nokta UV tahmini, uyarı eşiği ve uyarı kartları, otomatik yenileme, AI asistanı arayüzü | İlkim Dinç |
-| [`dincsancakli-openmeteo-datasource`](dincsancakli-openmeteo-datasource) | **Veri kaynağı:** Open-Meteo'dan saatlik ve günlük UV tahmini, önbellek, hata yönetimi, API anahtarı gizli tutulan AI asistanı | Zeliha Ece Sancaklı |
+| [`dincsancakli-uvtrend-panel`](dincsancakli-uvtrend-panel) | **İkinci panel:** seçilen ilin saatlik UV eğrisi, DSÖ renk bantları, günlük tepe saati, "şimdi" çizgisi, açık gökyüzü çizgisi; pano değişkeniyle (il listesi) çalışır | Zeliha Ece Sancaklı (iki ismimiz panelde yazar) |
+| [`dincsancakli-openmeteo-datasource`](dincsancakli-openmeteo-datasource) | **Veri kaynağı:** Open-Meteo'dan saatlik ve günlük UV tahmini, önbellek, hata yönetimi, pano değişkeni (`$city`) desteği, API anahtarı gizli tutulan AI asistanı | Zeliha Ece Sancaklı |
 
 ![Türkiye UV Haritası, kabartma (3D) görünüm](dincsancakli-uvmap-panel/src/img/screenshot.png)
 
@@ -28,18 +29,21 @@ Gerekenler: Node.js 24+ ve Docker Desktop. Repo kökünde:
 # 1) Panel
 cd dincsancakli-uvmap-panel && npm install && npm run build && cd ..
 
-# 2) Veri kaynağı
+# 2) Saatlik eğri paneli
+cd dincsancakli-uvtrend-panel && npm install && npm run build && cd ..
+
+# 3) Veri kaynağı
 cd dincsancakli-openmeteo-datasource && npm install && npm run build && cd ..
 
-# 3) (İsteğe bağlı) yapay zekâ anahtarı: .env.example dosyasını .env olarak kopyala ve doldur.
+# 4) (İsteğe bağlı) yapay zekâ anahtarı: .env.example dosyasını .env olarak kopyala ve doldur.
 #    .env dosyası git'e GİTMEZ. Boş bırakılırsa asistan, veriden üretilen şablon cevabı verir.
 cp .env.example .env
 
-# 4) Grafana'yı iki eklentiyle başlat
+# 5) Grafana'yı üç eklentiyle başlat
 docker compose up -d
 ```
 
-Sonra http://localhost:3000 adresini aç. Giriş gerekmez. Ana sayfa **Türkiye UV Haritası (canlı Open-Meteo verisi)** panosudur ve 15 dakikada bir yenilenir. Kapatmak için `docker compose down`.
+Sonra http://localhost:3000 adresini aç. Giriş gerekmez. İkinci pano **Türkiye UV: il seçerek saatlik eğri** (üstteki "İl" listesinden il seçilir; haritanın sağ üstündeki bağlantıdan da açılır). Ana sayfa **Türkiye UV Haritası (canlı Open-Meteo verisi)** panosudur ve 15 dakikada bir yenilenir. Kapatmak için `docker compose down`.
 
 **Yapay zekâ ayarı (`.env`):** Herhangi bir OpenAI uyumlu sohbet API'si çalışır (biz OpenRouter ile denedik):
 
@@ -59,6 +63,7 @@ Testler: her eklenti klasöründe `npm run test:ci`, `npm run typecheck`, `npm r
  Open-Meteo API ──► Veri kaynağı eklentisi ──► Panel eklentisi (harita, kartlar)
  (81 il, tek istek)   · önbellek, hata yönetimi    ▲
                       · saatlik/günlük tablo        │ "Yarın 12-15 arası Antalya'da olacağım"
+                      · pano değişkeni ($city)      │
                       · askAssistant()  ◄───────────┘ (soru kutusu)
                              │
                              ▼  Grafana veri proxy'si (API anahtarı burada eklenir)
@@ -76,16 +81,17 @@ Testler: her eklenti klasöründe `npm run test:ci`, `npm run typecheck`, `npm r
 | Kategori | İddiamız | Nerede görülür |
 | --- | --- | --- |
 | **Datasource add** | Yeni bir veri kaynağı eklentisi yazdık (`dincsancakli-openmeteo-datasource`) | `dincsancakli-openmeteo-datasource/` |
-| **Datasource ops** | REST API'den veri okuma (Open-Meteo); sorgu düzenleyicide parametreler (mod: saatlik/günlük/ikisi, gün sayısı 1-7, il listesi); API verisini tablo (data frame) biçimine çevirme; hata yönetimi (ağ hatası, limit/429, geçersiz yanıt: anlaşılır mesaj, eksik değer uydurulmaz); 15 dk önbellek (aynı anda gelen istekler tek isteğe indirilir, hatalar önbelleğe yazılmaz) | `src/openmeteo.ts`, `src/transform.ts`, `src/datasource.ts`, `src/components/QueryEditor.tsx` |
+| **Datasource ops** | REST API'den veri okuma (Open-Meteo); sorgu düzenleyicide parametreler (mod: saatlik/günlük/ikisi, gün sayısı 1-7, il listesi); **pano değişkeni desteği**: `metricFindQuery` 81 ili açılır listeye verir, sorguda `$city` (tek ya da çoklu seçim) kullanılır; API verisini tablo (data frame) biçimine çevirme; hata yönetimi (ağ hatası, limit/429, geçersiz yanıt: anlaşılır mesaj, eksik değer uydurulmaz); 15 dk önbellek (aynı anda gelen istekler tek isteğe indirilir, hatalar önbelleğe yazılmaz) | `src/openmeteo.ts`, `src/transform.ts`, `src/datasource.ts` (`metricFindQuery`, `applyTemplateVariables`), `src/variables.tsx` (Grafana 13 değişken desteği), `src/components/QueryEditor.tsx`, pano: `provisioning/dashboards-json/uv-il-egrisi.json` |
 | **Panel ops** | Grafana sorgusundan gelen gerçek veriyi çizme; DSÖ renklendirmesi; gezinilebilir kabartma (3D) harita (varsayılan görünüm) ve rakıma göre nokta nokta UV tahmini; zaman kaydırıcısı ve oynat düğmesi; il üzerine gelince tooltip; 6 panel ayarı (görünüm, il adları, lejant, uyarı kartları, uyarı eşiği, AI asistanı); ayarlanabilir eşikli uyarı kartları ve DSÖ önerisi; otomatik yenilemede güncel saate geçme ve "Şimdi" düğmesi; panel boyutuna göre ölçeklenen harita (responsive) | `dincsancakli-uvmap-panel/src/` |
+| **Additional panel** | Ek bir panel eklentisi yazdık: `dincsancakli-uvtrend-panel` (seçili ilin saatlik UV eğrisi: DSÖ renk bantları, günlük tepe noktası ve saati, "şimdi" çizgisi, açık gökyüzü çizgisi, fareyle saat/değer/kategori, 5 panel ayarı, veri yoksa açıklayıcı mesaj). Aynı veri kaynağını kullanır, harita panelinin tamamlayıcısıdır | `dincsancakli-uvtrend-panel/`, pano "il seçerek saatlik eğri" |
 | **AI** | Aşağıdaki bölüm | `src/assistant/` (veri kaynağı), `AssistantBox.tsx` (panel) |
 | **GitHub** | Herkese açık repo | bu repo |
 | **Documentation** | Kurulum, mimari, sınırlamalar ve bonus kanıt tablosu (bu dosya ve iki eklenti README'si) | |
-| **Test** | Jest birim testleri (veri kaynağı: 88 test; panel: UV okuma, asistan ve soru kutusu testleri) ve panel için Playwright E2E testleri; `typecheck` ve `lint` temiz | `src/__tests__/`, `*.test.ts(x)`, `tests/panel.spec.ts` |
+| **Test** | Jest birim testleri (veri kaynağı: 93 test; saatlik eğri paneli: 15 test; panel: UV okuma, asistan ve soru kutusu testleri) ve panel için Playwright E2E testleri; `typecheck` ve `lint` temiz | `src/__tests__/`, `*.test.ts(x)`, `tests/panel.spec.ts` |
 | **Good code** | TypeScript, ayrı modüller (parse / veri / doğrulama), ortak sözleşmeli tipler, testli saf fonksiyonlar | |
 | **YouTube** | Demo videosu: _bağlantı video yüklenince eklenecek_ | |
 
-Hak iddia **etmediklerimiz:** Superset, WebSocket, ikinci bir panel eklentisi.
+Hak iddia **etmediklerimiz:** Superset, WebSocket.
 
 ## AI bölümü: "Uydurmayan UV asistanı"
 

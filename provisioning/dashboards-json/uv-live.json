@@ -70,5 +70,14 @@
         }
       ]
     }
+  ],
+  "links": [
+    {
+      "title": "İl seçerek saatlik eğri",
+      "type": "link",
+      "url": "/d/turkiye-uv-il-egrisi",
+      "icon": "external link",
+      "targetBlank": false
+    }
   ]
 }
