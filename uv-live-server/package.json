@@ -1,0 +1,16 @@
+{
+  "name": "turkiye-uv-live-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Open-Meteo anlık UV verisini Grafana paneline WebSocket ile akıtan küçük sunucu. Developed by İlkim Dinç & Zeliha Ece Sancaklı (MIS 233, Fall 2026)",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

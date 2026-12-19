@@ -1,5 +1,5 @@
 import { PanelPlugin } from '@grafana/data';
-import { UvMapOptions } from './types';
+import { DEFAULT_LIVE_URL, UvMapOptions } from './types';
 import { UvMapPanel } from './components/UvMapPanel';
 
 export const plugin = new PanelPlugin<UvMapOptions>(UvMapPanel).setPanelOptions((builder) => {
@@ -50,5 +50,20 @@ export const plugin = new PanelPlugin<UvMapOptions>(UvMapPanel).setPanelOptions(
         'Panelin veri kaynağı "Türkiye UV (Open-Meteo)" olmalı. Cevaplar genel bilgilendirmedir, tıbbi tavsiye değildir.',
       category: ['AI asistanı'],
       defaultValue: true,
+    })
+    .addBooleanSwitch({
+      path: 'liveEnabled',
+      name: 'Canlı veri (WebSocket)',
+      description:
+        'Açıkken panel, uv-live-server sunucusundan 81 ilin anlık UV değerini WebSocket ile alır ve "şimdi" görünümünde bunu gösterir.',
+      category: ['Canlı veri'],
+      defaultValue: true,
+    })
+    .addTextInput({
+      path: 'liveUrl',
+      name: 'WebSocket adresi',
+      category: ['Canlı veri'],
+      defaultValue: DEFAULT_LIVE_URL,
+      showIf: (o) => o.liveEnabled,
     });
 });

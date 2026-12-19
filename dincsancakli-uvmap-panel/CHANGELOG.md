@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Canlı veri (WebSocket): panel, depo kökündeki `uv-live-server`'dan 81 ilin anlık UV değerini WebSocket ile alır. Kullanıcı saat seçmedikçe harita canlı değeri gösterir ("Canlı · 12:15"); kaydırıcı, oynat ya da asistan tahmine geçirir, "Canlı" düğmesi geri getirir
+- Üst çubukta bağlantı durumu ve mesaj numarası; sunucu kapalıysa panel tahmini göstermeye devam eder ve artan aralıklarla yeniden bağlanır
+- Yeni panel ayarları: "Canlı veri (WebSocket)" aç/kapat ve sunucu adresi
+
 ## 1.2.4
 
 - Yakınlaşınca kabartma netleşir: ekranda görünen bölge 4 kat çözünürlüklü arazi karolarıyla (~240 m/piksel, 78 karo) yeniden çizilir; vadiler ve sırtlar seçilir hale gelir

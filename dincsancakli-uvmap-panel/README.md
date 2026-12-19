@@ -33,6 +33,8 @@ Türkiye'nin 81 ilinde UV indeksini, Dünya Sağlık Örgütü'nün (DSÖ / WHO)
 - **Veri yoksa** panel "Veri yok" yazar. Değer uydurmaz, eksik il gri kalır.
 - Geliştirici adları panelde her zaman görünür.
 
+- **Canlı veri (WebSocket):** depo kökündeki `uv-live-server` (`docker compose up -d` ile başlar) Open-Meteo'dan 81 ilin anlık UV değerini 5 dakikada bir çekip panele `ws://localhost:8765` üzerinden gönderir. Kullanıcı saat seçmedikçe harita bu canlı değeri gösterir (saat etiketi "Canlı · 12:15"); üst çubukta bağlantı durumu ve mesaj numarası (`WebSocket · #12`) görünür. Kaydırıcıya ya da oynata dokununca tahmine geçilir, **Canlı** düğmesi geri getirir. Sunucu kapalıysa panel tahmini gösterir ve yeniden bağlanmayı dener. Ayarlar: panel seçeneklerinde **Canlı veri** bölümü. Kod: `src/live.ts`.
+
 ## Kurulum ve çalıştırma
 
 Gerekenler: [Node.js](https://nodejs.org) (24 veya üstü) ve [Docker Desktop](https://www.docker.com/products/docker-desktop/).
@@ -92,6 +94,8 @@ src/
   img/relief/                Kabartma gölgesi, göl/nehir ve yükseklik görüntüleri (otomatik üretildi)
   img/relief/detail/         Yakınlaşınca yüklenen ayrıntılı kabartma ve su karoları (otomatik üretildi)
   reliefDetail.ts            Görünen bölgeyi ayrıntılı karolarla çizen katman
+  live.ts                    Canlı veri: WebSocket bağlantısı, yeniden bağlanma, mesaj doğrulama
+  focus.ts                   İle tıklayınca yakınlaşma hesabı
   data/relief.ts             81 il merkezinin rakımı (otomatik üretildi)
   components/AssistantBox.tsx  AI asistanının soru kutusu ve cevap kartı
   assistant.ts               Veri kaynağının asistan sözleşmesi (tipler) ve saat hesapları
@@ -122,10 +126,9 @@ tests/panel.spec.ts          Uçtan uca (E2E) testler
 
 ## Bonus olarak değerlendirilmesini istediğimiz özellikler
 
-_(Ödev, bonusların dokümantasyonda belirtilmesini istiyor. Proje ilerledikçe güncellenecek.)_
+Tam liste ve her bonusun hangi dosyada kontrol edileceği, depo kökündeki [README](../README.md#bonus-olarak-değerlendirilmesini-istediğimiz-özellikler) tablosundadır. Bu panelle ilgili olanlar:
 
-- Panel işlemleri: DSÖ renklendirmesi, zaman kaydırıcısı ve oynatma, tooltip, ayarlanabilir eşikli uyarı kartları ve DSÖ önerileri, otomatik yenileme, 6 panel ayarı
-- AI asistanı arayüzü: soru kutusu, örnek sorular, cevap kartı, haritada plandaki il ve saate gitme
-- Kabartma (3D) görünüm: gerçek arazi verisiyle gölgeli kabartma, il il değil nokta nokta tahmini UV (DSÖ rakım kuralı), yakınlaştırma ve gezinme, noktanın rakımını ve UV'sini gösteren bilgi kutusu
-- Testler: Jest birim testleri ve Playwright E2E testleri
-- Veri kaynağı eklentisi, AI asistanı, GitHub, YouTube: _eklenecek_
+- **Panel işlemleri:** DSÖ renklendirmesi, zaman kaydırıcısı ve oynatma, tooltip, ayarlanabilir eşikli uyarı kartları ve DSÖ önerileri, otomatik yenileme, panel ayarları; kabartma (3D) görünüm (gerçek arazi, rakıma göre nokta nokta tahmini UV, yakınlaşınca ayrıntılı arazi karoları); ile tıklayınca yakınlaşma
+- **WebSocket:** `src/live.ts` ve `../uv-live-server/`: canlı UV verisi sunucudan WebSocket ile akar
+- **AI asistanı arayüzü:** soru kutusu, örnek sorular, cevap kartı, haritada plandaki il ve saate gitme (`src/components/AssistantBox.tsx`)
+- **Testler:** 63 Jest birim testi (`src/**/*.test.ts(x)`) ve Playwright E2E testleri (`tests/panel.spec.ts`)

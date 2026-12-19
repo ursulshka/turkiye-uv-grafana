@@ -14,7 +14,14 @@ export interface UvMapOptions {
   alertThreshold: number;
   /** "Şu saatlerde dışarı çıkacağım" AI asistanı kutusu görünsün mü */
   showAssistant: boolean;
+  /** Canlı veri: uv-live-server'dan WebSocket ile anlık UV al */
+  liveEnabled: boolean;
+  /** WebSocket sunucusunun adresi */
+  liveUrl: string;
 }
+
+/** uv-live-server'ın varsayılan adresi (docker compose ile 8765 portunda çalışır) */
+export const DEFAULT_LIVE_URL = 'ws://localhost:8765';
 
 /** Ödev şartı: iki öğrencinin adı panelde her zaman görünür. */
 export const DEVELOPERS = 'İlkim Dinç & Zeliha Ece Sancaklı';

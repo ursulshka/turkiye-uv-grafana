@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { FieldType, getDefaultTimeRange, LoadingState, toDataFrame } from '@grafana/data';
 import { UvMapPanel } from './UvMapPanel';
 
@@ -112,5 +112,46 @@ describe('Kabartma görünümü', () => {
     expect(zoom.style.transform).not.toContain('scale(1)');
     fireEvent.click(zoom.closest('svg')!);
     expect(screen.queryByTestId('uvmap-focus')).not.toBeInTheDocument();
+  });
+
+  it('WebSocket ile gelen canlı değerler haritayı günceller; oynat/kaydırıcıya dokununca tahmine geçilir', () => {
+    const sockets: any[] = [];
+    class FakeServer {
+      onopen: any;
+      onmessage: any;
+      onclose: any;
+      constructor() {
+        sockets.push(this);
+      }
+      close() {}
+    }
+    const original = global.WebSocket;
+    (global as any).WebSocket = FakeServer;
+    try {
+      renderRelief();
+      expect(screen.getByTestId('uvmap-live')).toHaveAttribute('data-status', 'connecting');
+      act(() => sockets[0].onopen());
+      act(() =>
+        sockets[0].onmessage({
+          data: JSON.stringify({
+            type: 'uv',
+            seq: 5,
+            time: '2026-12-20T12:15',
+            fetchedAt: '2026-12-20T09:15:00Z',
+            values: [{ plate: 16, uv: 7.2 }],
+          }),
+        })
+      );
+      expect(screen.getByTestId('uvmap-time')).toHaveTextContent('Canlı · 12:15');
+      expect(screen.getByTestId('uvmap-live')).toHaveTextContent('WebSocket · #5');
+      expect(screen.getByTestId('uvmap-alert')).toHaveTextContent('Bursa 7.2');
+      fireEvent.click(screen.getByLabelText('Saatleri oynat'));
+      expect(screen.getByTestId('uvmap-time')).not.toHaveTextContent('Canlı');
+      expect(screen.getByTestId('uvmap-alert')).toHaveTextContent('Erzurum 6');
+      fireEvent.click(screen.getByText('Canlı'));
+      expect(screen.getByTestId('uvmap-time')).toHaveTextContent('Canlı · 12:15');
+    } finally {
+      (global as any).WebSocket = original;
+    }
   });
 });

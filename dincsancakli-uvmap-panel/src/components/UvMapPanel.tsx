@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dateTimeFormat, GrafanaTheme2, PanelProps } from '@grafana/data';
 import { css } from '@emotion/css';
-import { Button, IconButton, RadioButtonGroup, useStyles2, useTheme2 } from '@grafana/ui';
-import { COURSE, DEVELOPERS, UvMapOptions } from '../types';
+import { Button, IconButton, RadioButtonGroup, Tooltip, useStyles2, useTheme2 } from '@grafana/ui';
+import { COURSE, DEFAULT_LIVE_URL, DEVELOPERS, UvMapOptions } from '../types';
+import { liveClock, useLiveUv } from '../live';
 import { AssistantPlan, DEFAULT_ASSISTANT_UID, planStartTime } from '../assistant';
 import { AssistantBox } from './AssistantBox';
 import { PointInfo, ReliefMap } from './ReliefMap';
@@ -78,8 +79,20 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
 
   const currentTime = times[Math.min(timeIndex, times.length - 1)];
 
+  // Canlı veri: uv-live-server'dan WebSocket ile gelen anlık UV. Kullanıcı saat seçmedikçe harita canlı değeri gösterir;
+  // kaydırıcıya ya da oynata dokununca tahmine geçer, "Canlı" düğmesi geri getirir.
+  const liveUrl = options.liveUrl || DEFAULT_LIVE_URL;
+  const live = useLiveUv(liveUrl, options.liveEnabled ?? true);
+  const [followLive, setFollowLive] = useState(true);
+  const liveSnapshot = live.status === 'open' ? live.snapshot : null;
+  const showingLive = followLive && liveSnapshot !== null;
+  const leaveLive = () => setFollowLive(false);
+
   // 3) Seçili saatte her ilin UV değeri: plaka -> UV
   const uvByPlate = useMemo(() => {
+    if (showingLive) {
+      return liveSnapshot.values;
+    }
     const m = new Map<number, number>();
     for (const r of records) {
       if (r.time !== currentTime) {
@@ -91,7 +104,7 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
       }
     }
     return m;
-  }, [records, currentTime]);
+  }, [records, currentTime, showingLive, liveSnapshot]);
 
   // 4) Uyarı eşiğini aşan iller (en yüksek UV'den başlayarak)
   const threshold = options.alertThreshold ?? 3;
@@ -110,6 +123,7 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
     const target = planStartTime(plan, Date.now());
     if (times.includes(target)) {
       setPlaying(false);
+      leaveLive();
       setPickedTime(target);
     }
   };
@@ -167,10 +181,15 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
             <IconButton
               name={playing ? 'pause' : 'play'}
               tooltip={playing ? 'Durdur' : 'Saatleri oynat'}
-              onClick={() => setPlaying((p) => !p)}
+              onClick={() => {
+                leaveLive();
+                setPlaying((p) => !p);
+              }}
             />
             <span className={styles.timeLabel} data-testid="uvmap-time">
-              {dateTimeFormat(currentTime, { format: 'DD.MM.YYYY HH:mm', timeZone })}
+              {showingLive
+                ? `Canlı · ${liveClock(liveSnapshot.time)}`
+                : dateTimeFormat(currentTime, { format: 'DD.MM.YYYY HH:mm', timeZone })}
             </span>
             <input
               className={styles.slider}
@@ -180,11 +199,12 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
               value={Math.min(timeIndex, times.length - 1)}
               onChange={(e) => {
                 setPlaying(false);
+                leaveLive();
                 setPickedTime(times[Number(e.target.value)]);
               }}
               aria-label="Zaman kaydırıcısı"
             />
-            {nowInRange && timeIndex !== fallbackIndex && (
+            {nowInRange && timeIndex !== fallbackIndex && !(liveSnapshot && !showingLive) && (
               <Button
                 size="sm"
                 variant="secondary"
@@ -193,13 +213,71 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
                 onClick={() => {
                   setPlaying(false);
                   setPickedTime(null);
+                  setFollowLive(true);
                 }}
                 tooltip="Güncel saate dön"
               >
                 Şimdi
               </Button>
             )}
-            {updatedAt !== undefined && (
+            {liveSnapshot && !showingLive && (
+              <Button
+                size="sm"
+                variant="secondary"
+                fill="text"
+                icon="circle-mono"
+                className={`${styles.noShrink} ${styles.liveOn}`}
+                onClick={() => {
+                  setPlaying(false);
+                  setPickedTime(null);
+                  setFollowLive(true);
+                }}
+                tooltip="Sunucudan gelen anlık UV değerlerine dön"
+              >
+                Canlı
+              </Button>
+            )}
+            {(options.liveEnabled ?? true) && (
+              <Tooltip
+                content={
+                  live.status === 'open'
+                    ? `WebSocket bağlı: ${liveUrl} · ${live.received} mesaj alındı` +
+                      (live.receivedAt
+                        ? ` · son mesaj ${dateTimeFormat(live.receivedAt, { format: 'HH:mm:ss', timeZone })}`
+                        : '') +
+                      (live.snapshot ? ` · Open-Meteo anlık değer zamanı ${liveClock(live.snapshot.time)}` : '') +
+                      (live.error ? ` · ${live.error}` : '')
+                    : `Canlı veri sunucusuna (${liveUrl}) bağlanılamadı; harita Open-Meteo tahminini gösteriyor. ` +
+                      'Sunucuyu başlatmak için depo kökünde: docker compose up -d'
+                }
+              >
+                <span
+                  className={`${styles.liveChip} ${styles.noShrink}`}
+                  data-testid="uvmap-live"
+                  data-status={live.status}
+                >
+                  <span
+                    className={styles.liveDot}
+                    style={{
+                      background:
+                        live.status !== 'open'
+                          ? theme.colors.text.disabled
+                          : live.error
+                            ? theme.colors.warning.main
+                            : theme.colors.success.main,
+                    }}
+                  />
+                  {live.status === 'open'
+                    ? live.snapshot
+                      ? `WebSocket · #${live.snapshot.seq}`
+                      : 'WebSocket · bekleniyor'
+                    : live.status === 'connecting'
+                      ? 'WebSocket · bağlanıyor'
+                      : 'WebSocket · bağlı değil'}
+                </span>
+              </Tooltip>
+            )}
+            {updatedAt !== undefined && !showingLive && (
               <span className={`${styles.muted} ${styles.noShrink}`} data-testid="uvmap-updated">
                 Güncellendi {dateTimeFormat(updatedAt, { format: 'HH:mm', timeZone })}
               </span>
@@ -499,6 +577,22 @@ const getStyles = (theme: GrafanaTheme2) => ({
     border-radius: ${theme.shape.radius.default};
     background: ${theme.colors.background.secondary};
     line-height: 1.5;
+  `,
+  liveChip: css`
+    display: inline-flex;
+    align-items: center;
+    gap: ${theme.spacing(0.5)};
+    font-size: ${theme.typography.bodySmall.fontSize};
+    color: ${theme.colors.text.secondary};
+    cursor: default;
+  `,
+  liveDot: css`
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  `,
+  liveOn: css`
+    color: ${theme.colors.success.text};
   `,
   mapArea: css`
     position: relative;

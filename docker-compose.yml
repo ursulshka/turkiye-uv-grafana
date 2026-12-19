@@ -2,7 +2,7 @@
 #   (1) cd dincsancakli-uvmap-panel && npm install && npm run build
 #   (2) cd dincsancakli-uvtrend-panel && npm install && npm run build
 #   (2b) cd dincsancakli-openmeteo-datasource && npm install && npm run build
-#   (3) docker compose up      (in the repo root)
+#   (3) docker compose up      (in the repo root; also starts uv-live-server, the WebSocket live-data server on port 8765)
 # then open http://localhost:3000  (anonymous admin, development only)
 services:
   grafana:
@@ -26,3 +26,18 @@ services:
       - ./dincsancakli-uvmap-panel/dist:/var/lib/grafana/plugins/dincsancakli-uvmap-panel
       - ./dincsancakli-uvtrend-panel/dist:/var/lib/grafana/plugins/dincsancakli-uvtrend-panel
       - ./provisioning:/etc/grafana/provisioning
+
+  # Canlı veri sunucusu (WebSocket bonusu): Open-Meteo'dan anlık UV'yi çekip panele ws://localhost:8765 üzerinden gönderir
+  uv-live:
+    image: node:20-alpine
+    container_name: turkiye-uv-live
+    working_dir: /app
+    command: sh -c "npm ci --omit=dev --no-audit --no-fund && node server.mjs"
+    environment:
+      PORT: 8765
+      POLL_SECONDS: ${UV_LIVE_POLL_SECONDS:-300}
+    ports:
+      - '8765:8765'
+    volumes:
+      - ./uv-live-server:/app
+    restart: unless-stopped

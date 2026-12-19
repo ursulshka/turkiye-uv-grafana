@@ -3,13 +3,17 @@
 **Developed by İlkim Dinç & Zeliha Ece Sancaklı** (grup: 2 kişi)
 MIS 233.01 Advanced Web Development · Boğaziçi Üniversitesi · Fall 2026
 
-Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo tahmin verisiyle, DSÖ (WHO) renk skalasıyla bir harita üzerinde gösteren ve "Yarın 12-15 arası Antalya'da olacağım" gibi bir plan cümlesini **veriye dayanarak** cevaplayan, Grafana için üç eklentiden (iki panel, bir veri kaynağı) oluşan bir proje:
+Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo tahmin verisiyle, DSÖ (WHO) renk skalasıyla bir harita üzerinde gösteren ve "Yarın 12-15 arası Antalya'da olacağım" gibi bir plan cümlesini **veriye dayanarak** cevaplayan, Grafana için üç eklentiden (iki panel, bir veri kaynağı) ve küçük bir canlı veri sunucusundan oluşan bir proje.
+
+🎬 **Demo videosu:** _BAĞLANTI BURAYA (YouTube)_
+
 
 | Klasör | Eklenti | Geliştiren |
 | --- | --- | --- |
 | [`dincsancakli-uvmap-panel`](dincsancakli-uvmap-panel) | **Panel:** 81 il haritası, DSÖ renkleri, zaman kaydırıcısı, tooltip, gezinilebilir kabartma (3D) harita, rakıma göre nokta nokta UV tahmini, uyarı eşiği ve uyarı kartları, otomatik yenileme, AI asistanı arayüzü | İlkim Dinç |
 | [`dincsancakli-uvtrend-panel`](dincsancakli-uvtrend-panel) | **İkinci panel:** seçilen ilin saatlik UV eğrisi, DSÖ renk bantları, günlük tepe saati, "şimdi" çizgisi, açık gökyüzü çizgisi; pano değişkeniyle (il listesi) çalışır | Zeliha Ece Sancaklı (iki ismimiz panelde yazar) |
 | [`dincsancakli-openmeteo-datasource`](dincsancakli-openmeteo-datasource) | **Veri kaynağı:** Open-Meteo'dan saatlik ve günlük UV tahmini, önbellek, hata yönetimi, pano değişkeni (`$city`) desteği, API anahtarı gizli tutulan AI asistanı | Zeliha Ece Sancaklı |
+| [`uv-live-server`](uv-live-server) | **Canlı veri sunucusu (WebSocket):** Open-Meteo'dan 81 ilin anlık UV değerini 5 dakikada bir çekip harita paneline WebSocket ile gönderir | İlkim Dinç |
 
 ![Türkiye UV Haritası, kabartma (3D) görünüm](dincsancakli-uvmap-panel/src/img/screenshot.png)
 
@@ -17,11 +21,11 @@ _Kabartma (3D) görünüm, canlı Open-Meteo verisi, 14 Aralık 2026 12:00. Renk
 
 ## Zorunlu şartlar
 
-- [x] Eklentiler **derleniyor** (`npm run build` ikisinde de `compiled successfully`)
+- [x] Eklentiler **derleniyor** (`npm run build` üçünde de `compiled successfully`)
 - [x] Eklentiler Grafana'da **yükleniyor** (Grafana 13.2.4, Docker)
 - [x] İki ismimiz de panelin altında görünür: "Developed by İlkim Dinç & Zeliha Ece Sancaklı · MIS 233 · Fall 2026" (veri kaynağının ayar ekranında da yazar)
 
-## Kurulum (panel + veri kaynağı, canlı Open-Meteo verisi)
+## Kurulum ve çalıştırma
 
 Gerekenler: Node.js 24+ ve Docker Desktop. Repo kökünde:
 
@@ -39,9 +43,11 @@ cd dincsancakli-openmeteo-datasource && npm install && npm run build && cd ..
 #    .env dosyası git'e GİTMEZ. Boş bırakılırsa asistan, veriden üretilen şablon cevabı verir.
 cp .env.example .env
 
-# 5) Grafana'yı üç eklentiyle başlat
+# 5) Grafana'yı üç eklentiyle ve canlı veri sunucusuyla (WebSocket, port 8765) başlat
 docker compose up -d
 ```
+
+`docker compose up -d` iki servis başlatır: **grafana** (port 3000) ve **uv-live** (WebSocket sunucusu, port 8765). Sunucunun çalıştığını `docker compose logs -f uv-live` ile görebilirsin; her veri çekişinde `#1 2026-12-20T12:15 · 81 il · en yüksek …` gibi bir satır yazar.
 
 Sonra http://localhost:3000 adresini aç. Giriş gerekmez. İkinci pano **Türkiye UV: il seçerek saatlik eğri** (üstteki "İl" listesinden il seçilir; haritanın sağ üstündeki bağlantıdan da açılır). Ana sayfa **Türkiye UV Haritası (canlı Open-Meteo verisi)** panosudur ve 15 dakikada bir yenilenir. Kapatmak için `docker compose down`.
 
@@ -56,6 +62,47 @@ UV_AI_API_KEY=<kendi anahtarın>
 Değerleri değiştirdikten sonra `docker compose up` ile Grafana'yı yeniden başlat. Anahtar boşsa uygulama bozulmaz, asistan şablon cevap verir.
 
 Testler: her eklenti klasöründe `npm run test:ci`, `npm run typecheck`, `npm run lint`. Panelin kendi örnek (sahte veri) panosu ve veri formatı için [`dincsancakli-uvmap-panel/README.md`](dincsancakli-uvmap-panel/README.md), veri kaynağı ayrıntıları için [`dincsancakli-openmeteo-datasource/README.md`](dincsancakli-openmeteo-datasource/README.md).
+
+## Canlı veri: WebSocket sunucusu (`uv-live-server`)
+
+Harita paneli, sorgudan gelen saatlik tahminin yanında **sunucudan WebSocket ile akan anlık UV değerlerini** de gösterir.
+
+```
+ Open-Meteo ──(5 dk'da bir, 81 il tek istek)──► uv-live-server ──WebSocket (ws://localhost:8765)──► harita paneli
+ (current=uv_index, 15 dk'lık anlık değer)        Node.js + ws                                    "Canlı · 12:15"
+```
+
+**Başlatma** (ikisinden biri):
+
+```bash
+# a) Docker ile (önerilen): Grafana ile birlikte başlar
+docker compose up -d                  # logları: docker compose logs -f uv-live
+
+# b) Elle (Node.js 20+)
+cd uv-live-server && npm install && npm start
+```
+
+Ayarlar (ortam değişkeni): `PORT` (varsayılan 8765), `POLL_SECONDS` (varsayılan 300, en az 60). Docker'da `.env` dosyasına `UV_LIVE_POLL_SECONDS=60` yazılarak sıklık değiştirilebilir.
+
+**Nasıl çalışır:**
+- Sunucu açılınca ve sonra her 5 dakikada bir Open-Meteo'ya 81 il merkezi için **tek istek** atar (`current=uv_index`). Bu Open-Meteo'nun 15 dakikalık anlık değeridir.
+- Sonucu bağlı tüm panellere JSON olarak gönderir: `{"type":"uv","seq":12,"time":"2026-12-20T12:15","fetchedAt":"…","values":[{"plate":7,"name":"Antalya","uv":3.1,"isDay":true}, …]}`. Yeni bağlanan panel son veriyi hemen alır.
+- Open-Meteo'ya ulaşılamazsa `{"type":"error",…}` gönderir ve 60 saniye sonra yeniden dener. **Değer uydurulmaz, sabit ya da taklit veri yoktur.**
+- Kopan bağlantılar 30 saniyede bir ping ile temizlenir.
+
+**Panelde:**
+- Üst çubukta bağlantı durumu görünür: yeşil nokta ile `WebSocket · #12`. Buradaki sayı, sunucunun mesaj numarasıdır; fareyle üzerine gelince alınan mesaj sayısı, son mesaj saati ve Open-Meteo değer zamanı görünür.
+- Kullanıcı saat seçmedikçe harita **canlı değeri** gösterir; saat etiketi `Canlı · 12:15` olur.
+- Kaydırıcıya, oynat düğmesine dokununca ya da asistan bir saat seçince harita tahmine geçer. **Canlı** düğmesi geri getirir.
+- Sunucu kapalıysa panel bozulmaz: `WebSocket · bağlı değil` yazar, tahmini göstermeye devam eder ve 2, 4, 8 … en fazla 30 saniye arayla yeniden bağlanmayı dener.
+- Panel ayarlarında **Canlı veri** bölümünden açılıp kapatılabilir, sunucu adresi değiştirilebilir.
+
+**Kod:**
+- Sunucu: `uv-live-server/server.mjs`, saf fonksiyonlar `lib.mjs`.
+- Panel: `dincsancakli-uvmap-panel/src/live.ts` (bağlantı, yeniden bağlanma, mesaj doğrulama), `UvMapPanel.tsx`.
+- Testler:
+  - `uv-live-server/test.mjs`: 6 test; biri sunucuyu gerçekten başlatıp WebSocket istemcisiyle 81 ilin verisini alır. Bu testte internet gerekmesin diye Open-Meteo yerine yerel bir test sunucusu kullanılır.
+  - `src/live.test.ts`.
 
 ## Nasıl çalışıyor?
 
@@ -78,20 +125,23 @@ Testler: her eklenti klasöründe `npm run test:ci`, `npm run typecheck`, `npm r
 
 Ödevin "Bonus Point Guide" tablosuna göre, **gerçekten yaptıklarımız** ve kanıtları:
 
-| Kategori | İddiamız | Nerede görülür |
+Her satırın son sütunu, hocanın kontrol edeceği dosya ya da klasördür.
+
+| Kategori | İddiamız | Nerede kontrol edilir |
 | --- | --- | --- |
 | **Datasource add** | Yeni bir veri kaynağı eklentisi yazdık (`dincsancakli-openmeteo-datasource`) | `dincsancakli-openmeteo-datasource/` |
 | **Datasource ops** | REST API'den veri okuma (Open-Meteo); sorgu düzenleyicide parametreler (mod: saatlik/günlük/ikisi, gün sayısı 1-7, il listesi); **pano değişkeni desteği**: `metricFindQuery` 81 ili açılır listeye verir, sorguda `$city` (tek ya da çoklu seçim) kullanılır; API verisini tablo (data frame) biçimine çevirme; hata yönetimi (ağ hatası, limit/429, geçersiz yanıt: anlaşılır mesaj, eksik değer uydurulmaz); 15 dk önbellek (aynı anda gelen istekler tek isteğe indirilir, hatalar önbelleğe yazılmaz) | `src/openmeteo.ts`, `src/transform.ts`, `src/datasource.ts` (`metricFindQuery`, `applyTemplateVariables`), `src/variables.tsx` (Grafana 13 değişken desteği), `src/components/QueryEditor.tsx`, pano: `provisioning/dashboards-json/uv-il-egrisi.json` |
 | **Panel ops** | Grafana sorgusundan gelen gerçek veriyi çizme; DSÖ renklendirmesi; gezinilebilir kabartma (3D) harita (varsayılan görünüm), ile tıklayınca o ile yakınlaşma, yakınlaşınca yüklenen ayrıntılı arazi karoları ve rakıma göre nokta nokta UV tahmini; zaman kaydırıcısı ve oynat düğmesi; il üzerine gelince tooltip; 6 panel ayarı (görünüm, il adları, lejant, uyarı kartları, uyarı eşiği, AI asistanı); ayarlanabilir eşikli uyarı kartları ve DSÖ önerisi; otomatik yenilemede güncel saate geçme ve "Şimdi" düğmesi; panel boyutuna göre ölçeklenen harita (responsive) | `dincsancakli-uvmap-panel/src/` |
-| **Additional panel** | Ek bir panel eklentisi yazdık: `dincsancakli-uvtrend-panel` (seçili ilin saatlik UV eğrisi: DSÖ renk bantları, günlük tepe noktası ve saati, "şimdi" çizgisi, açık gökyüzü çizgisi, fareyle saat/değer/kategori, 5 panel ayarı, veri yoksa açıklayıcı mesaj). Aynı veri kaynağını kullanır, harita panelinin tamamlayıcısıdır | `dincsancakli-uvtrend-panel/`, pano "il seçerek saatlik eğri" |
+| **WebSocket** | Canlı veri Open-Meteo'dan kendi yazdığımız sunucuya, oradan WebSocket ile harita paneline akar (taklit ya da sabit veri yok). Panel bağlantı durumunu ve mesaj numarasını gösterir, koparsa yeniden bağlanır. Başlatma: `docker compose up -d` (ayrıntı yukarıda "Canlı veri" bölümünde) | `uv-live-server/` (`server.mjs`, `lib.mjs`, `test.mjs`), `dincsancakli-uvmap-panel/src/live.ts`, `src/components/UvMapPanel.tsx`, `docker-compose.yml` (`uv-live` servisi) |
+| **Additional panel** (1 ek panel) | Ek bir panel eklentisi yazdık: `dincsancakli-uvtrend-panel` (seçili ilin saatlik UV eğrisi: DSÖ renk bantları, günlük tepe noktası ve saati, "şimdi" çizgisi, açık gökyüzü çizgisi, fareyle saat/değer/kategori, 5 panel ayarı, veri yoksa açıklayıcı mesaj). Aynı veri kaynağını kullanır, harita panelinin tamamlayıcısıdır | `dincsancakli-uvtrend-panel/`, pano "il seçerek saatlik eğri" |
 | **AI** | Aşağıdaki bölüm | `src/assistant/` (veri kaynağı), `AssistantBox.tsx` (panel) |
 | **GitHub** | Herkese açık repo | bu repo |
-| **Documentation** | Kurulum, mimari, sınırlamalar ve bonus kanıt tablosu (bu dosya ve iki eklenti README'si) | |
-| **Test** | Jest birim testleri (veri kaynağı: 93 test; saatlik eğri paneli: 15 test; panel: UV okuma, asistan ve soru kutusu testleri) ve panel için Playwright E2E testleri; `typecheck` ve `lint` temiz | `src/__tests__/`, `*.test.ts(x)`, `tests/panel.spec.ts` |
-| **Good code** | TypeScript, ayrı modüller (parse / veri / doğrulama), ortak sözleşmeli tipler, testli saf fonksiyonlar | |
-| **YouTube** | Demo videosu: _bağlantı video yüklenince eklenecek_ | |
+| **Documentation** | Kurulum ve çalıştırma adımları, mimari, WebSocket sunucusu, sınırlamalar, demo videosu bağlantısı ve bu bonus tablosu (bu dosya ve eklenti README'leri) | `README.md`, `*/README.md`, `*/CHANGELOG.md` |
+| **Test** | Jest birim testleri: veri kaynağı 115, harita paneli 63 (UV okuma, kabartma, ile yakınlaşma, WebSocket canlı veri, asistan), saatlik eğri paneli 15; WebSocket sunucusu 6 test (`node --test`, uçtan uca dahil); panel için Playwright E2E testleri; `typecheck` ve `lint` temiz. Çalıştırma: her eklenti klasöründe `npm run test:ci`, sunucuda `npm test` | `*/src/**/*.test.ts(x)`, `dincsancakli-openmeteo-datasource/src/**/__tests__/`, `uv-live-server/test.mjs`, `dincsancakli-uvmap-panel/tests/panel.spec.ts` |
+| **Good code** | TypeScript, ayrı modüller (parse / veri / doğrulama), ortak sözleşmeli tipler, testli saf fonksiyonlar | `*/src/` |
+| **YouTube** | Demo videosu: _BAĞLANTI BURAYA (YouTube)_ | bu dosyanın başı |
 
-Hak iddia **etmediklerimiz:** Superset, WebSocket.
+Hak iddia **etmediğimiz:** Superset (bu projede Superset eklentisi yazmadık).
 
 ## AI bölümü: "Uydurmayan UV asistanı"
 
@@ -154,6 +204,7 @@ Yani deney bize iki şey gösterdi: (1) ilk doğrulayıcımız sayıları denetl
 - **Ücretsiz LLM modelleri** yoğun saatlerde sınırlanabilir (429) ve bazıları cevaptan önce "düşünerek" token harcar. Token sınırı 4000'dir; yine de boş ya da hatalı dönerse asistan şablon cevaba düşer.
 - **Kış UV'si düşüktür.** Aralık ayında Türkiye'de harita çoğunlukla yeşil ve sarıdır, akşam ve gece UV 0'dır. Renk çeşitliliği için panelin örnek panosu 15 Temmuz tarihli **sahte** veri kullanır (gerçek veri değildir; panelin README'sinde açıklanmıştır). Deneydeki "summer" verisi de sentetiktir.
 - **Open-Meteo ücretsiz katmanı** ticari olmayan kullanım içindir ve istek limitleri vardır. Veri, CC BY 4.0 lisansıyla, kaynak göstererek kullanılmıştır. Önbellek istek sayısını azaltır.
+- **Canlı veri 5 dakikada bir yenilenir**, Open-Meteo'nun anlık değeri de 15 dakikalık adımlarla değişir; yani her mesajda değerler değişmeyebilir (mesaj numarası ve zamanı yine de artar). Akşam ve gece tüm illerde 0'dır. Sunucu yalnızca yerel ağda (localhost) çalışacak şekilde düşünülmüştür, kimlik doğrulaması yoktur.
 - Eklentiler imzasız (unsigned) çalışır, Docker ortamında bu izin verilmiştir.
 
 ## Veri kaynakları
