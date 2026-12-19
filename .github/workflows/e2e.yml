@@ -1,0 +1,54 @@
+# Uçtan uca testler: harita paneli derlenir, gerçek bir Grafana'da (Docker) açılır ve Playwright ile tarayıcıda denenir.
+# Canlı veri testi için WebSocket sunucusu da başlatılır; sunucu gerçek Open-Meteo'ya bağlanır.
+name: E2E
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  panel-e2e:
+    name: Harita paneli · Grafana + Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: dincsancakli-uvmap-panel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dincsancakli-uvmap-panel/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Playwright tarayıcısını kur
+        run: npx playwright install --with-deps chromium
+      - name: Grafana'yı başlat (eklentinin kendi docker-compose'u, örnek veri panosu)
+        run: docker compose up -d --build
+      - name: WebSocket sunucusunu başlat
+        working-directory: uv-live-server
+        run: |
+          npm ci --no-audit --no-fund
+          nohup node server.mjs > server.log 2>&1 &
+      - name: Grafana'nın açılmasını bekle
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3000/api/health && exit 0
+            sleep 3
+          done
+          docker compose logs
+          exit 1
+      - name: Playwright testleri
+        run: npx playwright test
+      - name: Sunucu logu
+        if: always()
+        working-directory: uv-live-server
+        run: cat server.log || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: dincsancakli-uvmap-panel/playwright-report/
+          retention-days: 7
