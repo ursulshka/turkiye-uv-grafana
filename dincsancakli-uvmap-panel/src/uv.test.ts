@@ -7,6 +7,7 @@ import {
   uniqueTimes,
   uvCategory,
   whoAdvice,
+  emptyStateMessage,
 } from './uv';
 import { PROVINCES } from './data/provinces';
 
@@ -135,5 +136,19 @@ describe('whoAdvice (DSÖ genel önerisi)', () => {
     expect(whoAdvice(1)).toMatch(/^Koruma gerekmez/);
     expect(whoAdvice(5)).toMatch(/^Koruma gerekir/);
     expect(whoAdvice(9)).toMatch(/^Ekstra koruma/);
+  });
+});
+
+describe('Veri yokken gösterilen mesaj', () => {
+  it('sorgu hatasını olduğu gibi gösterir', () => {
+    expect(emptyStateMessage('Error', [{ message: "Open-Meteo'ya ulaşılamadı (ağ hatası)" }])).toBe(
+      "Veri alınamadı: Open-Meteo'ya ulaşılamadı (ağ hatası)"
+    );
+  });
+  it('ilk yüklemede "Yükleniyor…" yazar', () => {
+    expect(emptyStateMessage('Loading', undefined)).toBe('Yükleniyor…');
+  });
+  it('hata ve yükleme yoksa ne beklendiğini söyler', () => {
+    expect(emptyStateMessage('Done', [])).toContain('Veri yok');
   });
 });

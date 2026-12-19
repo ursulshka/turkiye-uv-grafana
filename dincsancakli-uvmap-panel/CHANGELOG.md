@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+- Sorgu hata verirse (ör. internet yok, Open-Meteo'ya ulaşılamadı) üst çubukta hatanın kendisi yazar; ilk yüklemede "Yükleniyor…"
+- Uçtan uca (Playwright) testleri genişletildi: 3D/2D geçişi, ile tıklama, WebSocket canlı veri; GitHub Actions'ta her push'ta gerçek Grafana'da çalışır
+
 ## 1.3.0
 
 - Canlı veri (WebSocket): panel, depo kökündeki `uv-live-server`'dan 81 ilin anlık UV değerini WebSocket ile alır. Kullanıcı saat seçmedikçe harita canlı değeri gösterir ("Canlı · 12:15"); kaydırıcı, oynat ya da asistan tahmine geçirir, "Canlı" düğmesi geri getirir

@@ -216,3 +216,18 @@ export function defaultTimeIndex(times: number[], records: UvRecord[], now: numb
   });
   return best;
 }
+
+/**
+ * Haritada veri yokken üst çubukta ne yazacağı: sorgu hata verdiyse hatanın kendisi (veri kaynağı bunu
+ * Türkçe ve anlaşılır yazar, ör. "Open-Meteo'ya ulaşılamadı"), ilk yüklemede "Yükleniyor…", yoksa ne beklendiği.
+ */
+export function emptyStateMessage(state: string | undefined, errors: Array<{ message?: string }> | undefined): string {
+  const err = errors?.find((e) => e.message)?.message;
+  if (err) {
+    return `Veri alınamadı: ${err}`;
+  }
+  if (state === 'Loading') {
+    return 'Yükleniyor…';
+  }
+  return 'Veri yok: sorgu UV verisi döndürmedi (beklenen alanlar: time, city/plate, uv_index)';
+}

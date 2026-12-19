@@ -477,6 +477,7 @@ export const ReliefMap: React.FC<Props> = ({
                 stroke="#1b1b1b"
                 strokeWidth={0.8 * px}
                 data-testid="relief-city"
+                data-city-plate={p.plate}
               />
             ))}
             {PROVINCES.filter((p) => labelsVisible || p.plate === highlightPlate).map((p) => {

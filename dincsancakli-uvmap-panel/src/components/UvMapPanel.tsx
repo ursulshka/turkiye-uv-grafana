@@ -12,6 +12,7 @@ import { fitProvince } from '../focus';
 import { MAP_HEIGHT, MAP_WIDTH, PROVINCES, Province } from '../data/provinces';
 import {
   citiesOverThreshold,
+  emptyStateMessage,
   defaultTimeIndex,
   framesToRecords,
   normalizeName,
@@ -285,7 +286,7 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
           </>
         ) : (
           <span className={styles.noData} data-testid="uvmap-nodata">
-            Veri yok: sorgu UV verisi döndürmedi (beklenen alanlar: time, city/plate, uv_index)
+            {emptyStateMessage(data.state, data.errors)}
           </span>
         )}
         <span className={styles.noShrink} data-testid="uvmap-view-toggle">

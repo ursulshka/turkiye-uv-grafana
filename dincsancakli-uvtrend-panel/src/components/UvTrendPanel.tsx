@@ -53,9 +53,15 @@ export const UvTrendPanel: React.FC<Props> = ({ options, data, width, height }) 
   );
 
   if (!picked.series || picked.series.points.length === 0) {
-    const msg = picked.notFound
-      ? `"${opts.city}" ili veride yok.`
-      : 'Veri yok. Sorguyu "Türkiye UV (Open-Meteo)" veri kaynağıyla, Veri = "Sadece saatlik" ve Şehirler = bir il (ya da $city) olarak çalıştırın.';
+    // Sorgu hata verdiyse hatanın kendisi (veri kaynağı Türkçe ve anlaşılır yazar), ilk yüklemede "Yükleniyor…"
+    const queryError = (data.errors ?? []).find((e) => e.message)?.message;
+    const msg = queryError
+      ? `Veri alınamadı: ${queryError}`
+      : data.state === 'Loading'
+        ? 'Yükleniyor…'
+        : picked.notFound
+          ? `"${opts.city}" ili veride yok.`
+          : 'Veri yok. Sorguyu "Türkiye UV (Open-Meteo)" veri kaynağıyla, Veri = "Sadece saatlik" ve Şehirler = bir il (ya da $city) olarak çalıştırın.';
     return (
       <div style={{ width, height, padding: 8, color: textColor }}>
         <div

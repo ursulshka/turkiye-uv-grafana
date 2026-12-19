@@ -1,5 +1,8 @@
 # Türkiye UV Asistanı: Grafana Eklentileri
 
+[![CI](https://github.com/ursulshka/turkiye-uv-grafana/actions/workflows/ci.yml/badge.svg)](https://github.com/ursulshka/turkiye-uv-grafana/actions/workflows/ci.yml)
+[![E2E](https://github.com/ursulshka/turkiye-uv-grafana/actions/workflows/e2e.yml/badge.svg)](https://github.com/ursulshka/turkiye-uv-grafana/actions/workflows/e2e.yml)
+
 **Developed by İlkim Dinç & Zeliha Ece Sancaklı** (grup: 2 kişi)
 MIS 233.01 Advanced Web Development · Boğaziçi Üniversitesi · Fall 2026
 
@@ -137,7 +140,7 @@ Her satırın son sütunu, hocanın kontrol edeceği dosya ya da klasördür.
 | **AI** | Aşağıdaki bölüm | `src/assistant/` (veri kaynağı), `AssistantBox.tsx` (panel) |
 | **GitHub** | Herkese açık repo | bu repo |
 | **Documentation** | Kurulum ve çalıştırma adımları, mimari, WebSocket sunucusu, sınırlamalar, demo videosu bağlantısı ve bu bonus tablosu (bu dosya ve eklenti README'leri) | `README.md`, `*/README.md`, `*/CHANGELOG.md` |
-| **Test** | Jest birim testleri: veri kaynağı 115, harita paneli 63 (UV okuma, kabartma, ile yakınlaşma, WebSocket canlı veri, asistan), saatlik eğri paneli 15; WebSocket sunucusu 6 test (`node --test`, uçtan uca dahil); panel için Playwright E2E testleri; `typecheck` ve `lint` temiz. Çalıştırma: her eklenti klasöründe `npm run test:ci`, sunucuda `npm test` | `*/src/**/*.test.ts(x)`, `dincsancakli-openmeteo-datasource/src/**/__tests__/`, `uv-live-server/test.mjs`, `dincsancakli-uvmap-panel/tests/panel.spec.ts` |
+| **Test** | Jest birim testleri: veri kaynağı 115, harita paneli 66 (UV okuma, kabartma, ile yakınlaşma, WebSocket canlı veri, hata durumları, asistan), saatlik eğri paneli 16; WebSocket sunucusu 6 test (`node --test`, uçtan uca dahil); harita paneli için 6 Playwright E2E testi (gerçek Grafana'da: isimler, harita, 3D/2D, ile tıklama, WebSocket canlı veri); `typecheck` ve `lint` uyarısız. **GitHub Actions** her push'ta hepsini çalıştırır: `CI` (3 eklenti: kurulum, typecheck, lint, test, derleme + sunucu testleri) ve `E2E` (Docker'da Grafana + Playwright + canlı WebSocket sunucusu); rozetler bu dosyanın başında. Yerelde: her eklenti klasöründe `npm run test:ci`, sunucuda `npm test`, E2E için `dincsancakli-uvmap-panel` klasöründe `docker compose up -d` ve `npm run e2e` | `.github/workflows/`, `*/src/**/*.test.ts(x)`, `dincsancakli-openmeteo-datasource/src/**/__tests__/`, `uv-live-server/test.mjs`, `dincsancakli-uvmap-panel/tests/panel.spec.ts`, [Actions sayfası](https://github.com/ursulshka/turkiye-uv-grafana/actions) |
 | **Good code** | TypeScript, ayrı modüller (parse / veri / doğrulama), ortak sözleşmeli tipler, testli saf fonksiyonlar | `*/src/` |
 | **YouTube** | Demo videosu: _BAĞLANTI BURAYA (YouTube)_ | bu dosyanın başı |
 

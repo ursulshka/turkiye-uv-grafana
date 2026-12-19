@@ -88,6 +88,19 @@ describe('UvTrendPanel', () => {
     expect(screen.getByTestId('uv-trend-empty').textContent).toContain('Atlantis');
   });
 
+  it('shows the data source error or a loading note instead of a generic "no data"', () => {
+    const p = props([]);
+    const { rerender } = render(
+      <UvTrendPanel
+        {...p}
+        data={{ ...p.data, state: LoadingState.Error, errors: [{ message: "Open-Meteo'ya ulaşılamadı" }] }}
+      />
+    );
+    expect(screen.getByTestId('uv-trend-empty').textContent).toBe("Veri alınamadı: Open-Meteo'ya ulaşılamadı");
+    rerender(<UvTrendPanel {...p} data={{ ...p.data, state: LoadingState.Loading }} />);
+    expect(screen.getByTestId('uv-trend-empty').textContent).toBe('Yükleniyor…');
+  });
+
   it('hover shows the hour, the value and the WHO category', () => {
     render(<UvTrendPanel {...props([frame('Antalya', 7)])} />);
     const svg = screen.getByTestId('uv-trend-svg');

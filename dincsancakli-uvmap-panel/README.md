@@ -131,4 +131,4 @@ Tam liste ve her bonusun hangi dosyada kontrol edileceği, depo kökündeki [REA
 - **Panel işlemleri:** DSÖ renklendirmesi, zaman kaydırıcısı ve oynatma, tooltip, ayarlanabilir eşikli uyarı kartları ve DSÖ önerileri, otomatik yenileme, panel ayarları; kabartma (3D) görünüm (gerçek arazi, rakıma göre nokta nokta tahmini UV, yakınlaşınca ayrıntılı arazi karoları); ile tıklayınca yakınlaşma
 - **WebSocket:** `src/live.ts` ve `../uv-live-server/`: canlı UV verisi sunucudan WebSocket ile akar
 - **AI asistanı arayüzü:** soru kutusu, örnek sorular, cevap kartı, haritada plandaki il ve saate gitme (`src/components/AssistantBox.tsx`)
-- **Testler:** 63 Jest birim testi (`src/**/*.test.ts(x)`) ve Playwright E2E testleri (`tests/panel.spec.ts`)
+- **Testler:** 66 Jest birim testi (`src/**/*.test.ts(x)`) ve 6 Playwright E2E testi (`tests/panel.spec.ts`, GitHub Actions'ta her push'ta gerçek Grafana'da çalışır)
