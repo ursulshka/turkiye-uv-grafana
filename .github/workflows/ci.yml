@@ -1,0 +1,45 @@
+# Her push'ta: üç eklenti için kurulum, typecheck, lint, birim testleri ve derleme; WebSocket sunucusunun testleri.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  plugins:
+    name: ${{ matrix.plugin }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [dincsancakli-uvmap-panel, dincsancakli-uvtrend-panel, dincsancakli-openmeteo-datasource]
+    defaults:
+      run:
+        working-directory: ${{ matrix.plugin }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ matrix.plugin }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:ci
+      - run: npm run build
+
+  live-server:
+    name: uv-live-server (WebSocket)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uv-live-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
