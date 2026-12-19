@@ -134,13 +134,22 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
 
   const onMove = (p: Province) => (e: React.MouseEvent) => {
     const box = wrapperRef.current?.getBoundingClientRect();
-    setHover({ province: p, x: e.clientX - (box?.left ?? 0), y: e.clientY - (box?.top ?? 0) });
+    setHover({
+      province: p,
+      x: e.clientX - (box?.left ?? 0),
+      y: e.clientY - (box?.top ?? 0) + (wrapperRef.current?.scrollTop ?? 0),
+    });
   };
   const onReliefHover = useCallback((plate: number, e: React.MouseEvent, point?: PointInfo) => {
     const box = wrapperRef.current?.getBoundingClientRect();
     const province = PROVINCE_BY_PLATE.get(plate);
     if (province) {
-      setHover({ province, point, x: e.clientX - (box?.left ?? 0), y: e.clientY - (box?.top ?? 0) });
+      setHover({
+        province,
+        point,
+        x: e.clientX - (box?.left ?? 0),
+        y: e.clientY - (box?.top ?? 0) + (wrapperRef.current?.scrollTop ?? 0),
+      });
     }
   }, []);
   const onReliefLeave = useCallback(() => setHover(null), []);
@@ -549,7 +558,9 @@ const getStyles = (theme: GrafanaTheme2) => ({
     position: relative;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    /* Panel çok küçükse (ör. panel düzenleme ekranı) içerik kaydırılır; harita hiçbir zaman sıfır yüksekliğe inmez */
+    overflow-x: hidden;
+    overflow-y: auto;
     font-size: ${theme.typography.bodySmall.fontSize};
   `,
   toolbar: css`
@@ -597,8 +608,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
   `,
   mapArea: css`
     position: relative;
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 auto;
+    min-height: 220px;
     display: flex;
     flex-direction: column;
   `,

@@ -44,10 +44,10 @@ test('kabartma (3D) varsayılan; 2D | 3D düğmesiyle değişir', async ({
   await openPanel({ gotoPanelEditPage, readProvisionedDashboard });
   await expect(page.getByTestId('uvmap-relief')).toBeVisible();
   await expect(page.locator('[data-testid="uvmap-relief"] [data-testid="relief-city"]')).toHaveCount(81);
-  await page.getByTestId('uvmap-view-toggle').getByText('2D').click();
+  await page.getByTestId('uvmap-view-toggle').getByLabel('2D', { exact: true }).click();
   await expect(page.getByTestId('uvmap-relief')).toHaveCount(0);
   await expect(page.getByTestId('uvmap-flat-zoom')).toBeVisible();
-  await page.getByTestId('uvmap-view-toggle').getByText('3D').click();
+  await page.getByTestId('uvmap-view-toggle').getByLabel('3D', { exact: true }).click();
   await expect(page.getByTestId('uvmap-relief')).toBeVisible();
 });
 
@@ -81,6 +81,7 @@ test('canlı veri WebSocket ile gelir (uv-live-server çalışırken)', async ({
   await page.getByLabel('Saatleri oynat').click();
   await expect(page.getByTestId('uvmap-time')).not.toContainText('Canlı');
   await page.getByLabel('Durdur').click();
-  await page.getByRole('button', { name: 'Canlı' }).click();
+  // Grafana'nın ayar bölmesinde de "Canlı veri" düğmesi var; panelin içindekini seç
+  await page.getByTestId('uvmap-panel').getByRole('button', { name: 'Canlı', exact: true }).click();
   await expect(page.getByTestId('uvmap-time')).toContainText('Canlı ·');
 });

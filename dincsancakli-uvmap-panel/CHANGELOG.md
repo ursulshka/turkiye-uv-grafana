@@ -3,6 +3,7 @@
 ## 1.3.1
 
 - Sorgu hata verirse (ör. internet yok, Open-Meteo'ya ulaşılamadı) üst çubukta hatanın kendisi yazar; ilk yüklemede "Yükleniyor…"
+- Küçük panelde (ör. panel düzenleme ekranı) harita artık kaybolmuyor: en az 220 px yüksekliğinde kalır, gerekirse panelin içi kaydırılır
 - Uçtan uca (Playwright) testleri genişletildi: 3D/2D geçişi, ile tıklama, WebSocket canlı veri; GitHub Actions'ta her push'ta gerçek Grafana'da çalışır
 
 ## 1.3.0
