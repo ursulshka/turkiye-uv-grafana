@@ -175,6 +175,7 @@ Hak iddia **etmediğimiz:** Superset (bu projede Superset eklentisi yazmadık).
 - Doğru cevap, doğrulayıcıdan **bağımsız yazılmış bir denetçi** ile ham veriden hesaplanır (aralık min/max mi, tepe saati doğru mu, kategori, il, gün, SPF/yanma süresi gibi kişisel bilgi).
 - Koşullar: **C0** sade LLM (veri yok) · **C1** LLM + doğrulanmış veriler, doğrulama yok · **C2** C1 + doğrulayıcı + şablon yedeği (sistemimiz).
 - Model: `meta/muse-ember-1.1:free`, `temperature: 0`. Her soru 2 kez soruldu (aynı metin çıktığı için bağımsız örnek sayılmaz: 28 benzersiz metin).
+- Not: Bu modelin ücretsiz (`:free`) sürümü deneyden sonra OpenRouter'dan kaldırıldı. Demo, aynı modelin ücretli sürümüyle (`UV_AI_MODEL=meta/muse-ember-1.1`) çalışır.
 
 **Sonuçlar** (ayrıntı: `experiment/out/RESULTS.md`, `experiment/out/REANALYSIS.md`):
 

@@ -144,12 +144,25 @@ describe('Kabartma görünümü', () => {
       );
       expect(screen.getByTestId('uvmap-time')).toHaveTextContent('Canlı · 12:15');
       expect(screen.getByTestId('uvmap-live')).toHaveTextContent('WebSocket · #5');
-      expect(screen.getByTestId('uvmap-alert')).toHaveTextContent('Bursa 7.2');
+      expect(screen.getByTestId('uvmap-alert')).toHaveTextContent('Bursa 7 (7.2)');
+      // DSÖ yuvarlaması: 2.9 listede "3" olarak, ölçülen değer parantezde
+      act(() =>
+        sockets[0].onmessage({
+          data: JSON.stringify({
+            type: 'uv',
+            seq: 6,
+            time: '2026-12-20T12:30',
+            fetchedAt: '2026-12-20T09:30:00Z',
+            values: [{ plate: 36, uv: 2.9 }],
+          }),
+        })
+      );
+      expect(screen.getByTestId('uvmap-alert')).toHaveTextContent('UV indeksi 3 ve üstü: Kars 3 (2.9)');
       fireEvent.click(screen.getByLabelText('Saatleri oynat'));
       expect(screen.getByTestId('uvmap-time')).not.toHaveTextContent('Canlı');
       expect(screen.getByTestId('uvmap-alert')).toHaveTextContent('Erzurum 6');
       fireEvent.click(screen.getByText('Canlı'));
-      expect(screen.getByTestId('uvmap-time')).toHaveTextContent('Canlı · 12:15');
+      expect(screen.getByTestId('uvmap-time')).toHaveTextContent('Canlı · 12:30');
     } finally {
       (global as any).WebSocket = original;
     }

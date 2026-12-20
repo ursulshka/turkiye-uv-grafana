@@ -20,6 +20,7 @@ import {
   chunk,
   clampForecastDays,
   describeError,
+  describeLlmError,
 } from './openmeteo';
 import { buildFrames, mergeFrames, normalizeLocations } from './transform';
 import { AssistantApi, AssistantResponse } from './shared/assistant';
@@ -200,7 +201,13 @@ export class DataSource extends DataSourceApi<UvQuery, UvDataSourceOptions> impl
         llmNote: 'LLM metnindeki bazı sayılar veriyle eşleşmedi; güvenli metin gösterildi.',
       };
     } catch (err) {
-      return { ...base, status: 'ok', plan, answer: template, llmNote: `LLM çağrısı başarısız: ${describeError(err)}` };
+      return {
+        ...base,
+        status: 'ok',
+        plan,
+        answer: template,
+        llmNote: `LLM çağrısı başarısız: ${describeLlmError(err)}`,
+      };
     }
   }
 

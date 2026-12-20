@@ -84,3 +84,42 @@ export function describeError(err: unknown): string {
       return `Beklenmeyen HTTP hatası ${e.status}${e.statusText ? ` ${e.statusText}` : ''}${reason ? `: ${reason}` : ''}`;
   }
 }
+
+/**
+ * Yapay zekâ (OpenAI uyumlu) servisinin hatasını kısa Türkçe mesaja çevirir. describeError Open-Meteo içindir;
+ * aynı HTTP kodları burada farklı anlama gelir (ör. 400 çoğunlukla yanlış model adı ya da servis adresidir).
+ */
+export function describeLlmError(err: unknown): string {
+  if (err instanceof UvDataError) {
+    return err.message;
+  }
+  if (typeof err === 'string') {
+    return err;
+  }
+  const e = (err ?? {}) as FetchErrorLike & { data?: { error?: any } };
+  const raw = e.data?.error;
+  const reason = (typeof raw === 'object' && raw ? raw.message : raw) ?? e.data?.message ?? e.data?.reason;
+  const why = reason ? `: ${reason}` : '';
+  switch (e.status) {
+    case undefined:
+    case 0:
+    case -1:
+      return 'Yapay zekâ servisine ulaşılamadı. Servis adresini (UV_AI_BASE_URL) ve internet bağlantısını kontrol edin.';
+    case 400:
+      return `Yapay zekâ servisi isteği reddetti (400)${why}. Model adı (UV_AI_MODEL) ile servis adresi (UV_AI_BASE_URL) aynı sağlayıcıya mı ait?`;
+    case 401:
+    case 403:
+      return `Yapay zekâ servisi anahtarı kabul etmedi (${e.status}). UV_AI_API_KEY değerini kontrol edin.`;
+    case 402:
+      return 'Yapay zekâ hesabında yeterli kredi yok (402).';
+    case 404:
+      return `Model ya da servis adresi bulunamadı (404)${why}.`;
+    case 429:
+      return 'Yapay zekâ servisinin istek limitine ulaşıldı (429). Biraz bekleyin.';
+    default:
+      if (e.status >= 500) {
+        return `Yapay zekâ servisinde sunucu hatası (${e.status}). Daha sonra tekrar deneyin.`;
+      }
+      return `Yapay zekâ servisi beklenmeyen bir hata döndürdü (${e.status})${why}`;
+  }
+}

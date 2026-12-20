@@ -1,5 +1,12 @@
 import { CITIES } from '../shared/cities';
-import { buildForecastPath, chunk, clampForecastDays, describeError, UvDataError } from '../openmeteo';
+import {
+  buildForecastPath,
+  chunk,
+  clampForecastDays,
+  describeError,
+  UvDataError,
+  describeLlmError,
+} from '../openmeteo';
 
 describe('buildForecastPath', () => {
   it('builds one multi-location request for all 81 provinces', () => {
@@ -48,5 +55,21 @@ describe('describeError', () => {
   it('handles server errors and our own errors', () => {
     expect(describeError({ status: 503 })).toMatch(/503/);
     expect(describeError(new UvDataError('merhaba'))).toBe('merhaba');
+  });
+});
+
+describe('describeLlmError', () => {
+  it('yanlış model ya da adres (400) için Open-Meteo değil yapay zekâ servisini söyler', () => {
+    const msg = describeLlmError({ status: 400, data: { error: { message: 'meta/x:free is not a valid model ID' } } });
+    expect(msg).toContain('Yapay zekâ servisi isteği reddetti (400): meta/x:free is not a valid model ID');
+    expect(msg).toContain('UV_AI_MODEL');
+    expect(msg).not.toContain('Open-Meteo');
+  });
+
+  it('anahtar, kredi, limit ve ağ hatalarını ayırır', () => {
+    expect(describeLlmError({ status: 401 })).toContain('UV_AI_API_KEY');
+    expect(describeLlmError({ status: 402 })).toContain('kredi');
+    expect(describeLlmError({ status: 429 })).toContain('limit');
+    expect(describeLlmError({})).toContain('ulaşılamadı');
   });
 });

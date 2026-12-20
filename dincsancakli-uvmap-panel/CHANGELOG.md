@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- Uyarı kartında iller DSÖ'nün tam sayı UV indeksiyle listelenir, ölçülen değer parantezde (ör. "Kars 3 (2.9)"); "3 ve üstü" başlığı altında 2.9 görünüp yanlış anlaşılmasın
+
 ## 1.3.1
 
 - Sorgu hata verirse (ör. internet yok, Open-Meteo'ya ulaşılamadı) üst çubukta hatanın kendisi yazar; ilk yüklemede "Yükleniyor…"

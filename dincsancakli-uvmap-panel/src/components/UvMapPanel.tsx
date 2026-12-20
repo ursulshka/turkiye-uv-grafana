@@ -323,13 +323,17 @@ export const UvMapPanel: React.FC<Props> = ({ options, data, width, height, time
               <div>
                 ⚠️{' '}
                 <strong>
-                  {alerts.length} ilde UV {threshold} ve üstü
+                  {alerts.length} ilde UV indeksi {threshold} ve üstü
                 </strong>
                 {': '}
                 {alerts.slice(0, MAX_ALERT_NAMES).map((a, i) => (
                   <span key={a.plate}>
                     {i > 0 && ' · '}
-                    {a.name} <strong>{a.uv.toFixed(1)}</strong>
+                    {/* DSÖ indeksi tam sayıdır (2.9 -> 3); ölçülen ondalıklı değer parantez içinde */}
+                    {a.name} <strong>{Math.round(a.uv)}</strong>
+                    {a.uv.toFixed(1) !== Math.round(a.uv).toFixed(1) && (
+                      <span className={styles.muted}> ({a.uv.toFixed(1)})</span>
+                    )}
                   </span>
                 ))}
                 {alerts.length > MAX_ALERT_NAMES && (
