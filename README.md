@@ -139,6 +139,7 @@ Her satırın son sütunu, hocanın kontrol edeceği dosya ya da klasördür.
 | **WebSocket** | Canlı veri Open-Meteo'dan kendi yazdığımız sunucuya, oradan WebSocket ile harita paneline akar (taklit ya da sabit veri yok). Panel bağlantı durumunu ve mesaj numarasını gösterir, koparsa yeniden bağlanır. Başlatma: `docker compose up -d` (ayrıntı yukarıda "Canlı veri" bölümünde) | `uv-live-server/` (`server.mjs`, `lib.mjs`, `test.mjs`), `dincsancakli-uvmap-panel/src/live.ts`, `src/components/UvMapPanel.tsx`, `docker-compose.yml` (`uv-live` servisi) |
 | **Additional panel** (1 ek panel) | Ek bir panel eklentisi yazdık: `dincsancakli-uvtrend-panel` (seçili ilin saatlik UV eğrisi: DSÖ renk bantları, günlük tepe noktası ve saati, "şimdi" çizgisi, açık gökyüzü çizgisi, fareyle saat/değer/kategori, 5 panel ayarı, veri yoksa açıklayıcı mesaj). Aynı veri kaynağını kullanır, harita panelinin tamamlayıcısıdır | `dincsancakli-uvtrend-panel/`, pano "il seçerek saatlik eğri" |
 | **UI/UX quality** | Türkçe arayüz; DSÖ'nün resmî UV renkleri ve lejant; varsayılan açılan kabartma (3D) harita, tek tıkla 2D/3D geçişi; ile tıklayınca yumuşak yakınlaşma ve il kartı (UV, kategori, merkez rakımı); fareyle il ve nokta bilgisi (rakım, tahmini UV); yakınlaşınca netleşen arazi; üst çubukta canlı bağlantı durumu ve tek tıkla "Canlı"/"Şimdi"e dönüş; asistan için tıklanabilir örnek sorular ve cevaptaki ile otomatik yakınlaşma; veri yokken, yüklenirken ya da hata olduğunda anlaşılır mesaj; panel boyutuna uyum (küçük panelde harita kaybolmaz, içerik kaydırılır); açık ve koyu temaya uyum (Grafana tema renkleri) | `dincsancakli-uvmap-panel/src/components/` (`UvMapPanel.tsx`, `ReliefMap.tsx`, `AssistantBox.tsx`), `dincsancakli-uvtrend-panel/src/components/UvTrendPanel.tsx` |
+| **Pano JSON'u** (isteğe bağlı) | Eklentileri kullanan hazır panolar repoda: ana pano (harita + uyarı kartları + asistan, canlı Open-Meteo verisi), il seçerek saatlik eğri panosu (`$city` değişkenli) ve harita panelinin sahte veriyle çalışan örnek panosu. Grafana açılırken otomatik yüklenir (provisioning); istenirse Grafana'da *Dashboards → New → Import* ile de içe aktarılabilir | `provisioning/dashboards-json/uv-live.json`, `provisioning/dashboards-json/uv-il-egrisi.json`, `dincsancakli-uvmap-panel/provisioning/dashboards/dashboard.json` |
 | **AI** | Aşağıdaki bölüm | `src/assistant/` (veri kaynağı), `AssistantBox.tsx` (panel) |
 | **GitHub** | Herkese açık repo | bu repo |
 | **Documentation** | Kurulum ve çalıştırma adımları, mimari, WebSocket sunucusu, sınırlamalar, demo videosu bağlantısı ve bu bonus tablosu (bu dosya ve eklenti README'leri) | `README.md`, `*/README.md`, `*/CHANGELOG.md` |
@@ -199,6 +200,29 @@ Yani deney bize iki şey gösterdi: (1) ilk doğrulayıcımız sayıları denetl
 
 **Sınırlar.** Tek bir ücretsiz model, küçük örneklem; yüzdeler kaba göstergedir. Soruları biz yazdık. Denetçi ve doğrulayıcı aynı kişilerce yazıldığı için ortak kör noktaları olabilir. İlk koşuda denetçinin kendisinde de bir hata bulundu (11 sahte alarm) ve düzeltildi; tüm ham LLM metinleri `results.json` içinde saklıdır. İlk koşuda `max_tokens: 1500` iken düşünen modelin yanıtlarının 15/24'ü boş döndü (şablon yedeği devreye girdi); `4000`'e çıkarınca 0/46.
 
+
+## Teslim paketi (Moodle)
+
+Grup: **İlkim Dinç ve Zeliha Ece Sancaklı** (her iki öğrenci de aynı dosyaları kendi hesabından yükler).
+
+| İstenen | Nerede |
+| --- | --- |
+| Git repo bağlantısı | https://github.com/ursulshka/turkiye-uv-grafana |
+| Eklenti klasörleri (kaynak kod, `plugin.json`, derleme betikleri) | `dincsancakli-uvmap-panel/`, `dincsancakli-uvtrend-panel/`, `dincsancakli-openmeteo-datasource/` (ayrıca `uv-live-server/`) |
+| Grafana'da çalışan eklentinin ekran görüntüsü, isimlerle | Her iki panelin altında "Developed by İlkim Dinç & Zeliha Ece Sancaklı" yazar; görüntü Moodle'a yüklenen dosyalardadır |
+| Demo videosu | Bu dosyanın başındaki YouTube bağlantısı |
+| README (kurulum ve çalıştırma) | bu dosya, "Kurulum ve çalıştırma" bölümü |
+| İsteğe bağlı pano JSON'u | `provisioning/dashboards-json/` |
+
+## Çalışma yöntemimiz
+
+Özellik eklemekle yetinmedik; her parçayı **çalıştırıp ölçerek** ilerledik ve bulduğumuz hataları kayda geçirdik:
+
+- **Deney ve ölçüm.** Yapay zekâ asistanını "çalışıyor gibi" görünce bırakmadık; 30 soruluk, ham veriden bağımsız hesaplanan doğru cevaplı bir deney yazdık. İlk soru çözümleyici 30 sorunun 27'sini doğru anladı (üçü: "haftaya", "Kars'tayım" gibi ifadeler); hataları düzelttik. İlk doğrulayıcı hatalı cevapların yalnızca %42'sini yakaladı (79/187); bunu ölçerek öğrenip doğrulayıcıyı yeniden yazdık (187/187). Denetçinin kendisinde de 11 sahte alarm bulup düzelttik. İlk koşuda düşünen modelin cevaplarının 15/24'ünün boş döndüğünü deneyle gördük ve token sınırını artırdık (0/46). Sınırlarımızı da yazdık (aşağıdaki "Sınırlamalar").
+- **Gerçek ortamda sınama.** Birim testleri geçse de Grafana 13'te il listesinin boş kaldığını canlı panoda gördük: sürüm, düz `metricFindQuery`'yi tanımıyordu ve veri kaynağının kendi değişken desteğini (`CustomVariableSupport`) istiyordu; düzelttik. Küçük panelde haritanın kaybolması ve kurulum adımlarındaki eksikler de gerçek Grafana'da ve temiz kurulumda ortaya çıktı, düzeltildi.
+- **Otomatik güvence.** Birim testleri, E2E testleri (gerçek Grafana'da Playwright) ve GitHub Actions her push'ta çalışır; `typecheck` ve `lint` uyarısızdır.
+- **Güvenlik alışkanlıkları.** API anahtarı yalnızca yerel `.env` dosyasında ve Grafana'nın sunucu tarafı veri proxy'sindedir; repoya, panele ya da tarayıcıya girmez.
+- **Bölüşüm.** Harita paneli, canlı veri sunucusu ve E2E/CI İlkim'de; veri kaynağı, saatlik eğri paneli, yapay zekâ asistanı ve doğruluk deneyi Zeliha'da; tasarım kararlarını ve incelemeleri birlikte yaptık.
 
 ## Sınırlamalar (dürüst notlar)
 
