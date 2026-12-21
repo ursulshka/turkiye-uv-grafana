@@ -2,7 +2,7 @@
 
 **Developed by İlkim Dinç & Zeliha Ece Sancaklı** · MIS 233 · Fall 2026
 
-🎬 **YouTube:** _BAĞLANTI BURAYA_
+🎬 **YouTube:** https://youtu.be/bdwFSWJMRLo
 
 Video, projenin ekran kaydıdır (yaklaşık 5,5 dakika, 1,5 kat hızlandırılmış). Sırayla şunları gösterir: harita ve DSÖ renkleri, 3D kabartma ve ile tıklama, WebSocket ile canlı veri (sunucu logu ve sunucuyu yeniden başlatınca panelin kendi kendine yeniden bağlanması), yapay zekâ asistanı, Zeliha'nın saatlik eğri paneli, README'deki bonus tablosu ve GitHub Actions testleri.
 
