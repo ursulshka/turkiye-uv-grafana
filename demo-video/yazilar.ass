@@ -1,0 +1,40 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1248
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Ust,Poppins,50,&H00FFFFFF,&H00FFFFFF,&H30141414,&H00000000,-1,0,0,0,100,100,0,0,3,15,0,8,40,40,92,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.50,0:00:19.50,Ust,,0,0,0,,Türkiye UV Asistanı · İlkim Dinç & Zeliha Ece Sancaklı\N2 panel + veri kaynağı + WebSocket canlı veri sunucusu
+Dialogue: 0,0:00:20.00,0:00:27.50,Ust,,0,0,0,,Veri: Open-Meteo (UV) · Natural Earth (sınırlar)\NAWS Terrain Tiles (arazi)
+Dialogue: 0,0:00:28.00,0:00:50.50,Ust,,0,0,0,,81 ilin saatlik UV tahmini · Renkler: DSÖ kategorileri\NUyarı kartı: UV ≥ 3 olan iller + DSÖ genel önerisi
+Dialogue: 0,0:00:51.00,0:01:05.50,Ust,,0,0,0,,Fareyle il üzerinde: UV, kategori, rakım\Nve o noktanın rakımına göre tahmini UV
+Dialogue: 0,0:01:06.00,0:01:39.50,Ust,,0,0,0,,İle tıklayınca harita o ile yakınlaşır\NÜstteki kart: ilin UV'si, kategorisi, merkez rakımı
+Dialogue: 0,0:01:40.00,0:02:15.50,Ust,,0,0,0,,Yakınlaşınca 4 kat ayrıntılı arazi yüklenir\NUV rakımla artar (DSÖ: 1000 m'de ~%10–12)
+Dialogue: 0,0:02:16.00,0:02:22.50,Ust,,0,0,0,,"WebSocket · #3": sunucudan gelen 3. mesaj\N"Canlı": harita anlık UV değerlerini gösteriyor
+Dialogue: 0,0:02:23.00,0:02:35.50,Ust,,0,0,0,,Canlı veri sunucusu (uv-live-server)\N5 dk'da bir Open-Meteo → WebSocket → panel
+Dialogue: 0,0:02:36.00,0:02:42.50,Ust,,0,0,0,,Sunucu logu: her satır gerçek bir Open-Meteo isteği\NTaklit ya da sabit veri yok
+Dialogue: 0,0:02:43.00,0:02:51.50,Ust,,0,0,0,,Saat etiketi "Canlı": WebSocket ile gelen\Nanlık değerler gösteriliyor
+Dialogue: 0,0:02:52.00,0:03:18.50,Ust,,0,0,0,,Kaydırıcıyla saatlik tahmine geçilir\N"Canlı" düğmesi anlık değerlere geri döner
+Dialogue: 0,0:03:19.00,0:03:30.50,Ust,,0,0,0,,Sunucuyu yeniden başlatıyoruz\NAçılır açılmaz Open-Meteo'dan yeni veri çeker
+Dialogue: 0,0:03:31.00,0:03:39.50,Ust,,0,0,0,,Panel kendiliğinden yeniden bağlandı\NSunucu sıfırlandığı için numara #1'den başladı
+Dialogue: 0,0:03:40.00,0:04:03.50,Ust,,0,0,0,,AI asistanı: "Ne zaman, nerede dışarıda olacaksın?"\NYer, gün, saat ve UV kodla hesaplanır
+Dialogue: 0,0:04:04.00,0:04:23.50,Ust,,0,0,0,,"Taksim" → İstanbul (90 bilinen yer tanınır)\N"Saat 3" gece 03:00 alındı → gündüz için "saat 15"
+Dialogue: 0,0:04:24.00,0:04:35.50,Ust,,0,0,0,,Yapay zekâ yalnızca cümleyi yazar\NDoğrulayıcı her sayıyı veriyle karşılaştırır
+Dialogue: 0,0:04:36.00,0:05:07.50,Ust,,0,0,0,,"Uludağ" → Bursa · il merkezinden ~1.764 m yüksekte\NUV ~%18–21 daha yüksek · kar UV'yi yansıtır
+Dialogue: 0,0:05:08.00,0:05:23.50,Ust,,0,0,0,,Tanımadığı yer ya da tarih ("Tiflis", "haftaya"):\Nasistan uydurmaz, açıkça söyler
+Dialogue: 0,0:05:24.00,0:05:39.50,Ust,,0,0,0,,Deney: veri verilmeyen yapay zekâ %80 uydurdu\NBizim sistemde hatalı cevap: 46'da 0
+Dialogue: 0,0:05:40.00,0:06:19.50,Ust,,0,0,0,,İkinci panel (Zeliha Ece Sancaklı)\NSeçilen ilin saatlik UV eğrisi · DSÖ renk bantları
+Dialogue: 0,0:06:24.00,0:06:45.50,Ust,,0,0,0,,GitHub: kaynak kod ve README\N(kurulum ve çalıştırma adımları)
+Dialogue: 0,0:06:46.00,0:06:55.50,Ust,,0,0,0,,README: WebSocket sunucusunun\Nnasıl başlatılacağı
+Dialogue: 0,0:06:56.00,0:07:19.50,Ust,,0,0,0,,Bonus tablosu: her bonus ve\Nhangi dosyada kontrol edileceği
+Dialogue: 0,0:07:20.00,0:07:39.50,Ust,,0,0,0,,AI bölümü: yöntem, deney ve sonuçlar
+Dialogue: 0,0:07:40.00,0:07:51.50,Ust,,0,0,0,,GitHub Actions: her değişiklikte testler otomatik çalışır\NUçtan uca testler Grafana'yı gerçekten açıp dener
+Dialogue: 0,0:07:52.00,0:08:03.50,Ust,,0,0,0,,Kırmızı satır: ilk denemede testin yakaladığı bir hata\NHemen düzeltildi · sonraki bütün çalıştırmalar yeşil
+Dialogue: 0,0:08:04.00,0:08:19.00,Ust,,0,0,0,,Türkiye UV Asistanı · İlkim Dinç & Zeliha Ece Sancaklı\NMIS 233 · Boğaziçi Üniversitesi · Fall 2026

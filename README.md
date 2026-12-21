@@ -10,6 +10,8 @@ Türkiye'nin 81 ilinde UV indeksini canlı Open-Meteo tahmin verisiyle, DSÖ (WH
 
 🎬 **Demo videosu:** _BAĞLANTI BURAYA (YouTube)_
 
+Videoda her bölüm ekrandaki Türkçe açıklamalarla anlatılır. Arka plandaki müzik **bizim ürettiğimiz özgün bir techno parçasıdır: La minör, 128 BPM**, akor dizisi Am · F · C · G. Hazır ses örneği kullanılmadı; bütün sesler Python ile sıfırdan sentezlendi. Betik ve ayrıntılar: [`demo-video/`](demo-video).
+
 
 | Klasör | Eklenti | Geliştiren |
 | --- | --- | --- |
@@ -145,7 +147,7 @@ Her satırın son sütunu, hocanın kontrol edeceği dosya ya da klasördür.
 | **Documentation** | Kurulum ve çalıştırma adımları, mimari, WebSocket sunucusu, sınırlamalar, demo videosu bağlantısı ve bu bonus tablosu (bu dosya ve eklenti README'leri) | `README.md`, `*/README.md`, `*/CHANGELOG.md` |
 | **Test** | Jest birim testleri: veri kaynağı 115, harita paneli 66 (UV okuma, kabartma, ile yakınlaşma, WebSocket canlı veri, hata durumları, asistan), saatlik eğri paneli 16; WebSocket sunucusu 6 test (`node --test`, uçtan uca dahil); harita paneli için 6 Playwright E2E testi (gerçek Grafana'da: isimler, harita, 3D/2D, ile tıklama, WebSocket canlı veri); `typecheck` ve `lint` uyarısız. **GitHub Actions** her push'ta hepsini çalıştırır: `CI` (3 eklenti: kurulum, typecheck, lint, test, derleme + sunucu testleri) ve `E2E` (Docker'da Grafana + Playwright + canlı WebSocket sunucusu); rozetler bu dosyanın başında. Yerelde: her eklenti klasöründe `npm run test:ci`, sunucuda `npm test`, E2E için `dincsancakli-uvmap-panel` klasöründe `docker compose up -d` ve `npm run e2e` | `.github/workflows/`, `*/src/**/*.test.ts(x)`, `dincsancakli-openmeteo-datasource/src/**/__tests__/`, `uv-live-server/test.mjs`, `dincsancakli-uvmap-panel/tests/panel.spec.ts`, [Actions sayfası](https://github.com/ursulshka/turkiye-uv-grafana/actions) |
 | **Good code** | TypeScript, ayrı modüller (parse / veri / doğrulama), ortak sözleşmeli tipler, testli saf fonksiyonlar | `*/src/` |
-| **YouTube** | Demo videosu: _BAĞLANTI BURAYA (YouTube)_ | bu dosyanın başı |
+| **YouTube** | Demo videosu: _BAĞLANTI BURAYA (YouTube)_. Ekranda her bölümü anlatan Türkçe açıklamalar var; arka planda kendi ürettiğimiz özgün techno parçası (La minör, 128 BPM, kodla sentezlendi, telif sorunu yok) | bu dosyanın başı, `demo-video/` (`make_techno.py`, `yazilar.ass`) |
 
 Hak iddia **etmediğimiz:** Superset (bu projede Superset eklentisi yazmadık).
 
@@ -210,7 +212,7 @@ Grup: **İlkim Dinç ve Zeliha Ece Sancaklı** (her iki öğrenci de aynı dosya
 | Git repo bağlantısı | https://github.com/ursulshka/turkiye-uv-grafana |
 | Eklenti klasörleri (kaynak kod, `plugin.json`, derleme betikleri) | `dincsancakli-uvmap-panel/`, `dincsancakli-uvtrend-panel/`, `dincsancakli-openmeteo-datasource/` (ayrıca `uv-live-server/`) |
 | Grafana'da çalışan eklentinin ekran görüntüsü, isimlerle | Her iki panelin altında "Developed by İlkim Dinç & Zeliha Ece Sancaklı" yazar; görüntü Moodle'a yüklenen dosyalardadır |
-| Demo videosu | Bu dosyanın başındaki YouTube bağlantısı |
+| Demo videosu | Bu dosyanın başındaki YouTube bağlantısı (nasıl hazırlandığı ve müziği: `demo-video/`) |
 | README (kurulum ve çalıştırma) | bu dosya, "Kurulum ve çalıştırma" bölümü |
 | İsteğe bağlı pano JSON'u | `provisioning/dashboards-json/` |
 
